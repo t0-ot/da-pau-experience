@@ -66,7 +66,7 @@ SessionResult session_set_module(GameSession *session, const GameModule *module)
     if (new_state == NULL)
         return SESSION_ERROR_MODULE_ALLOCATION;
 
-    ModuleResult result = module->init(new_state, session->engine);
+    ModuleInitResult result = module->init(new_state, session->engine);
 
     if (result != MODULE_INIT_SUCCESS) {
         module_print_init_error(result, "Incoming module activation failed");
@@ -91,11 +91,11 @@ SessionResult session_set_module(GameSession *session, const GameModule *module)
     return SESSION_SUCCESS;
 }
 
-ModuleAction session_run(GameSession *session) {
+ModuleActionResult session_run(GameSession *session) {
     if (session == NULL || session->current_module == NULL ||
         session->current_state == NULL) {
         fprintf(stderr, "[FATAL ERROR] The game session or the current Game Module or its associated game state is NULL");
-        return MODULE_QUIT;
+        return MODULE_ACTION_QUIT;
     }
 
     while (session->is_running && !renderer_should_close()) {
@@ -103,7 +103,7 @@ ModuleAction session_run(GameSession *session) {
 
         if (input.quit) {
             session->is_running = false;
-            return MODULE_QUIT;
+            return MODULE_ACTION_QUIT;
         }
 
         float delta_time = renderer_get_delta_time();
@@ -111,15 +111,15 @@ ModuleAction session_run(GameSession *session) {
         /* Update engine audio streaming. */
         audio_manager_update(session->engine->audio);
 
-        ModuleAction action = session->current_module->update(
+        ModuleActionResult action = session->current_module->update(
             session->current_state,
             &input,
             delta_time,
             session->engine
         );
 
-        if (action != MODULE_CONTINUE) {
-            if (action == MODULE_QUIT)
+        if (action != MODULE_ACTION_CONTINUE) {
+            if (action == MODULE_ACTION_QUIT)
                 session->is_running = false;
 
             return action;
@@ -134,7 +134,7 @@ ModuleAction session_run(GameSession *session) {
     }
 
     session->is_running = false;
-    return MODULE_QUIT;
+    return MODULE_ACTION_QUIT;
 }
 
 void session_cleanup(GameSession *session) {

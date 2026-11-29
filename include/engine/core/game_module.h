@@ -13,24 +13,27 @@
 #include "game_input.h"
 typedef struct EngineContext EngineContext;
 
-typedef enum ModuleResult : int {
+typedef enum ModuleInitResult : int {
     MODULE_INIT_SUCCESS,
     MODULE_INIT_ERROR_STATE_DATA,
     MODULE_INIT_ERROR_ALLOCATION,
     MODULE_INIT_ERROR_RESOURCE_LOAD,
     MODULE_INIT_ERROR_INITIALIZATION
-} ModuleResult;
+} ModuleInitResult;
 
 /**
  * @brief Describes the result of a game module's update operation.
  */
-typedef enum ModuleAction : int {
-    MODULE_CONTINUE, /**< Continue running the current module. */
-    MODULE_QUIT,     /**< Request termination of the application. */
-    MODULE_FINISHED  /**< Indicate that the current module has finished. */
-} ModuleAction;
+typedef enum ModuleActionResult : int {
+    MODULE_ACTION_CONTINUE, /**< Continue running the current module. */
+    MODULE_ACTION_QUIT,     /**< Request termination of the application. */
+    MODULE_ACTION_FINISHED,  /**< Indicate that the current module has finished. */
+    MODULE_ACTION_ERROR_ALLOCATION,
+    MODULE_ACTION_ERROR
+} ModuleActionResult;
 
-void module_print_init_error(ModuleResult result, const char *error_message);
+void module_print_init_error(ModuleInitResult result, const char *error_message);
+void module_print_action_error(ModuleActionResult result);
 
 /**
  * @brief Defines the lifecycle operations and state requirements of a game module.
@@ -46,7 +49,7 @@ typedef struct GameModule {
      * @brief Initializes the module's runtime state.
      * @param state Pointer to the allocated runtime state.
      */
-    ModuleResult (*init)(void *state, EngineContext *engine);
+    ModuleInitResult (*init)(void *state, EngineContext *engine);
 
     /**
      * @brief Updates the module's game logic.
@@ -56,7 +59,7 @@ typedef struct GameModule {
      * @return The action indicating whether the module should continue,
      * finish, or quit the application.
      */
-    ModuleAction (*update)(
+    ModuleActionResult (*update)(
         void *state,
         const GameInput *input,
         float delta_time,

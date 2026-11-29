@@ -18,16 +18,16 @@ int objectPointResize(Point_list *data) {
     if (data->amt <= 0) {
         free(data->points);
         data->points = NULL;
-        return 1;
+        return 0;
     }
 
     Point *temp = realloc(data->points, data->amt * sizeof(Point));
     if (temp == NULL) {
         fprintf(stderr, "Fatal Error: Out of memory during resize!\n");
-        exit(EXIT_FAILURE);
+        return 1;
     }
     data->points = temp;
-    return 1;
+    return 0;
 }
 
 int calc_point_dist(const Point *current_coord, const Point *target_coord) {

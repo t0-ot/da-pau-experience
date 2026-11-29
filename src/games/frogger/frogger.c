@@ -13,7 +13,7 @@
 #include "engine/assets/asset_manager.h"
 #include "engine/animation/animation.h"
 
-static ModuleResult frogger_init(void *state, EngineContext *ctx) {
+static ModuleInitResult frogger_init(void *state, EngineContext *ctx) {
     frogger_runtime *runtime = state;
 
     if (runtime == NULL)
@@ -57,7 +57,7 @@ static ModuleResult frogger_init(void *state, EngineContext *ctx) {
     return MODULE_INIT_SUCCESS;
 }
 
-static ModuleAction frogger_update(
+static ModuleActionResult frogger_update(
     void *state,
     const GameInput *input,
     float delta_time,
@@ -67,13 +67,13 @@ static ModuleAction frogger_update(
     frogger_runtime *runtime = state;
 
     if (runtime == NULL || input == NULL)
-        return MODULE_QUIT;
+        return MODULE_ACTION_QUIT;
 
     if (input->back)
-        return MODULE_FINISHED;
+        return MODULE_ACTION_FINISHED;
 
     frogger_update_logic(runtime, input, delta_time);
-    return MODULE_CONTINUE;
+    return MODULE_ACTION_CONTINUE;
 }
 
 static void frogger_draw(void *state, EngineContext *ctx) {

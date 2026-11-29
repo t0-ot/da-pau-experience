@@ -82,7 +82,7 @@ static bool spawn_catcher_fruit(Point_list *fruits, int fruitNumber, int play_wi
     return true;
 }
 
-static ModuleResult catcher_init(void *state, EngineContext *engine) {
+static ModuleInitResult catcher_init(void *state, EngineContext *engine) {
     catcher_runtime *runtime = state;
 
     runtime->textures.assets = resource_group_manager_create_group(engine->groups);
@@ -121,11 +121,11 @@ static ModuleResult catcher_init(void *state, EngineContext *engine) {
     return MODULE_INIT_SUCCESS;
 }
 
-static ModuleAction catcher_upd(void *state, const GameInput *input, float delta_time, EngineContext *engine) {
+static ModuleActionResult catcher_upd(void *state, const GameInput *input, float delta_time, EngineContext *engine) {
     catcher_runtime *runtime = state;
 
     if (input->back)
-        return MODULE_FINISHED;
+        return MODULE_ACTION_FINISHED;
 
     runtime->player_move_timer += delta_time;
     runtime->fruit_timer += delta_time;
@@ -189,7 +189,7 @@ static ModuleAction catcher_upd(void *state, const GameInput *input, float delta
 
 //        Rectangle ba_rec = {runtime->bad_apple.posX, runtime->bad_apple.posY, 100, 100, PURPLE};
         if (CheckCollisionRecs(catcher, bad_apple)) {
-            return MODULE_QUIT;
+            return MODULE_ACTION_QUIT;
         }
 
         if (runtime->bad_apple.posY > (float)GetScreenHeight()) {
@@ -197,7 +197,7 @@ static ModuleAction catcher_upd(void *state, const GameInput *input, float delta
         }
     }
 
-    return MODULE_CONTINUE;
+    return MODULE_ACTION_CONTINUE;
 }
 
 static void catcher_draw(void *state, EngineContext *engine) {

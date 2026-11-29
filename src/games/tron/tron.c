@@ -12,7 +12,7 @@
 #define TRON_MOVE_INTERVAL 0.10f
 #define MAX_INPUT_BUFFER 5
 
-static ModuleResult tron_init(void *state, EngineContext *engine) {
+static ModuleInitResult tron_init(void *state, EngineContext *engine) {
     tron_runtime *runtime = state;
 
     if (runtime == NULL)
@@ -78,7 +78,7 @@ static ModuleResult tron_init(void *state, EngineContext *engine) {
     return MODULE_INIT_SUCCESS;
 }
 
-static ModuleAction tron_update(
+static ModuleActionResult tron_update(
     void *state,
     const GameInput *input,
     float delta_time,
@@ -88,10 +88,10 @@ static ModuleAction tron_update(
 
     if (runtime == NULL || input == NULL ||
         runtime->player.segments.points == NULL)
-        return MODULE_QUIT;
+        return MODULE_ACTION_QUIT;
 
     if (input->back)
-        return MODULE_FINISHED;
+        return MODULE_ACTION_FINISHED;
 
     if (input->action)
         runtime->toggle_turbo = !runtime->toggle_turbo;
@@ -102,7 +102,7 @@ static ModuleAction tron_update(
         if (runtime->intro_timer <= 0.0f)
             runtime->level_starting = 0;
 
-        return MODULE_CONTINUE;
+        return MODULE_ACTION_CONTINUE;
     }
     runtime->move_timer += delta_time;
     runtime->enemy_move_timer += delta_time;
@@ -137,7 +137,7 @@ static ModuleAction tron_update(
     if (all_enemies_dead(runtime)) {
         advance_tron_level(runtime, TRON_WIDTH);
     }
-    return MODULE_CONTINUE;
+    return MODULE_ACTION_CONTINUE;
 }
 
 static void tron_draw(void *state, EngineContext *engine) {

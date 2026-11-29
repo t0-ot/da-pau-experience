@@ -34,8 +34,7 @@ typedef struct {
  */
 const Game_Entry *game_registry_get_next(
     const GameModule *current_mod,
-    const void *state,
-    ModuleAction action
+    const void *state
 );
 
 /**

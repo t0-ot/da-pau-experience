@@ -30,7 +30,7 @@
  */
 int main(void) {
     srand((unsigned int)time(NULL));
-    bool initialization_failed = false;
+    bool application_failed = false;
 
     /* Initialize the graphics window. */
     if (!renderer_init(1280, 720, "Da Pau Launching Experience"))
@@ -91,7 +91,7 @@ int main(void) {
     while (session.is_running) {
         if (next_game == NULL) {
             fprintf(stderr, "[GAME_REGISTRY_ERROR] Failed to retrieve the next game module\n");
-            initialization_failed = true;
+            application_failed = true;
             break;
         }
 
@@ -99,21 +99,23 @@ int main(void) {
 
         if (result != SESSION_SUCCESS) {
             session_print_error(result);
-            initialization_failed = true;
+            application_failed = true;
             session.is_running = false;
             break;
         }
 
-        ModuleAction action = session_run(&session);
+        ModuleActionResult action = session_run(&session);
 
-        if (action == MODULE_QUIT)
-            break;
+        if (action == MODULE_ACTION_FINISHED)
+            next_game = game_registry_get_next(session.current_module, session.current_state);
+        else if (action == MODULE_ACTION_QUIT)
+            session.is_running = 0;
+        else {
+            session.is_running = 0;
+            application_failed = true;
+            module_print_action_error(action);
+        }
 
-        next_game = game_registry_get_next(
-            session.current_module,
-            session.current_state,
-            action
-        );
     }
 
     /* Release session and graphics resources. */
@@ -125,5 +127,5 @@ int main(void) {
     audio_device_close();
     renderer_close();
 
-    return initialization_failed ? EXIT_FAILURE : EXIT_SUCCESS;
+    return application_failed ? EXIT_FAILURE : EXIT_SUCCESS;
 }

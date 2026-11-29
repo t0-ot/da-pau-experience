@@ -11,8 +11,8 @@
 
 #include <stdbool.h>
 
-enum ModuleAction : int;
-typedef enum ModuleAction ModuleAction;
+enum ModuleActionResult : int;
+typedef enum ModuleActionResult ModuleActionResult;
 typedef struct GameModule GameModule;
 typedef struct EngineContext EngineContext;
 
@@ -68,7 +68,7 @@ SessionResult session_set_module(
  * @param session Pointer to the active session.
  * @return The action returned by the active module or the session.
  */
-ModuleAction session_run(GameSession *session);
+ModuleActionResult session_run(GameSession *session);
 
 /**
  * @brief Releases the active module's resources and session state.

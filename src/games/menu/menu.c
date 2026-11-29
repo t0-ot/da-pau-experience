@@ -62,7 +62,7 @@ static const MenuConfig MENU_REGISTRY[] = {
  *
  * @param state Pointer to allocated menu runtime memory.
  */
-static ModuleResult menu_init(void *state, EngineContext *engine) {
+static ModuleInitResult menu_init(void *state, EngineContext *engine) {
     MenuRuntime *runtime = state;
 
     if (runtime == NULL)
@@ -87,7 +87,7 @@ static ModuleResult menu_init(void *state, EngineContext *engine) {
  * @param delta_time Time elapsed since the previous frame.
  * @return MODULE_FINISHED when an option is selected; otherwise MODULE_CONTINUE.
  */
-static ModuleAction menu_update(
+static ModuleActionResult menu_update(
     void *state,
     const GameInput *input,
     float delta_time,
@@ -96,15 +96,15 @@ static ModuleAction menu_update(
     MenuRuntime *runtime = state;
 
     if (runtime == NULL || input == NULL)
-        return MODULE_QUIT;
+        return MODULE_ACTION_QUIT;
 
     if (runtime->is_animating_out) {
         runtime->animation_time += delta_time;
 
         if (runtime->animation_time >= runtime->animation_duration)
-            return MODULE_FINISHED;
+            return MODULE_ACTION_FINISHED;
 
-        return MODULE_CONTINUE;
+        return MODULE_ACTION_CONTINUE;
     }
 
     if (runtime->input_cooldown > 0.0f)
@@ -137,7 +137,7 @@ static ModuleAction menu_update(
         runtime->animation_time = 0.0f;
     }
 
-    return MODULE_CONTINUE;
+    return MODULE_ACTION_CONTINUE;
 }
 
 /**

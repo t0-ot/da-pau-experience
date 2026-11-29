@@ -16,7 +16,7 @@
 #define SNAKE_MOVE_INTERVAL 0.12f
 #define MAX_INPUT_BUFFER 5
 
-static ModuleResult snake_init(void *state, EngineContext *engine) {
+static ModuleInitResult snake_init(void *state, EngineContext *engine) {
     snake_runtime *runtime = state;
 
     if (runtime == NULL)
@@ -78,21 +78,21 @@ static ModuleResult snake_init(void *state, EngineContext *engine) {
     return MODULE_INIT_SUCCESS;
 }
 
-static ModuleAction snake_update(void *state, const GameInput *input, float delta_time, EngineContext *engine) {
+static ModuleActionResult snake_update(void *state, const GameInput *input, float delta_time, EngineContext *engine) {
     snake_runtime *runtime = state;
 
     if (runtime == NULL || input == NULL ||
         runtime->snake.segments.points == NULL ||
         runtime->normalFruitSet.pointList.points == NULL)
-        return MODULE_QUIT;
+        return MODULE_ACTION_QUIT;
 
     if (input->back)
-        return MODULE_FINISHED;
+        return MODULE_ACTION_FINISHED;
 
     latch_movement_no_reversal(&runtime->last_dir_input, runtime->buffered_dir, input, &runtime->buffered_dir_amt);
     if (!runtime->is_moving) {
         if ( !has_directional_input(input) && runtime->buffered_dir_amt == 0) {
-            return MODULE_CONTINUE;
+            return MODULE_ACTION_CONTINUE;
         } else if (!input->left_pressed)
             runtime->is_moving = 1;
     }
@@ -144,7 +144,7 @@ static ModuleAction snake_update(void *state, const GameInput *input, float delt
         }
     }
     runtime->currentHiScore = hiScoreCounter(runtime->snake.segments.amt, &runtime->currentHiScore);
-    return MODULE_CONTINUE;
+    return MODULE_ACTION_CONTINUE;
 }
 
 static void snake_draw(void *state, EngineContext *engine) {
