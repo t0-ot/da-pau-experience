@@ -13,9 +13,6 @@ static const char *module_init_result_to_string(const ModuleInitResult result) {
         case MODULE_INIT_ERROR_ALLOCATION:
             return "Memory allocation failed";
 
-        case MODULE_INIT_ERROR_RESOURCE_LOAD:
-            return "Failed to load module resources";
-
         case MODULE_INIT_ERROR_INITIALIZATION:
             return "Module initialization failed";
 

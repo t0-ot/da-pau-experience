@@ -52,7 +52,7 @@ void session_init(GameSession *session, EngineContext *engine) {
 }
 
 SessionResult session_set_module(GameSession *session, const GameModule *module) {
-    if (session == NULL)
+    if (session == NULL || session->engine == NULL)
         return SESSION_ERROR_INVALID_SESSION;
 
     if (module == NULL || module->init == NULL || module->update == NULL)
@@ -93,9 +93,11 @@ SessionResult session_set_module(GameSession *session, const GameModule *module)
 
 ModuleActionResult session_run(GameSession *session) {
     if (session == NULL || session->current_module == NULL ||
-        session->current_state == NULL) {
-        fprintf(stderr, "[FATAL ERROR] The game session or the current Game Module or its associated game state is NULL");
-        return MODULE_ACTION_QUIT;
+        session->current_state == NULL || session->engine == NULL) {
+        fprintf(stderr, "[SESSION_ERROR] The session or active module state is NULL\n");
+        if (session != NULL)
+            session->is_running = false;
+        return MODULE_ACTION_ERROR;
     }
 
     while (session->is_running && !renderer_should_close()) {

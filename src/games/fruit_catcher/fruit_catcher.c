@@ -159,7 +159,10 @@ static ModuleActionResult catcher_upd(void *state, const GameInput *input, float
             runtime->score++;
             if (runtime->score % 10 == 0 && runtime->fruits.amt < 6) {
                 runtime->fruits.amt++;
-                objectPointResize(&runtime->fruits);
+                if (!objectPointResize(&runtime->fruits)) {
+                    runtime->fruits.amt--;
+                    return MODULE_ACTION_ERROR_ALLOCATION;
+                }
 
                 float delayedY = -360.0f * (runtime->fruits.amt - 1);
                 spawn_catcher_fruit(&runtime->fruits, runtime->fruits.amt - 1, GetScreenWidth(), delayedY);
@@ -170,7 +173,6 @@ static ModuleActionResult catcher_upd(void *state, const GameInput *input, float
             runtime->catcher.posY = 650;
             runtime->score = 0;
             runtime->fruits.amt = 1;
-            objectPointResize(&runtime->fruits);
             spawn_catcher_fruit(&runtime->fruits, 0, GetScreenWidth(), 0);
         }
     }

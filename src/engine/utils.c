@@ -1,4 +1,4 @@
-#include <stdio.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include "engine/utils.h"
 
@@ -14,20 +14,25 @@ float ease(float time, float startValue, float change, float duration) {
      return -change / 2 * (time * (time - 2) - 1) + startValue;
 }
 
-int objectPointResize(Point_list *data) {
+bool objectPointResize(Point_list *data) {
+    if (data == NULL)
+        return false;
+
     if (data->amt <= 0) {
         free(data->points);
         data->points = NULL;
-        return 0;
+        return true;
     }
 
+    if ((size_t)data->amt > SIZE_MAX / sizeof(Point))
+        return false;
+
     Point *temp = realloc(data->points, data->amt * sizeof(Point));
-    if (temp == NULL) {
-        fprintf(stderr, "Fatal Error: Out of memory during resize!\n");
-        return 1;
-    }
+    if (temp == NULL)
+        return false;
+
     data->points = temp;
-    return 0;
+    return true;
 }
 
 int calc_point_dist(const Point *current_coord, const Point *target_coord) {

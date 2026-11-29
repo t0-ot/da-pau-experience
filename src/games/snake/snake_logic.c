@@ -10,7 +10,6 @@ void handleDeath(Segmented_entity *snake1, Point_list *fruit, Point *lastDirInpu
     *has_started = false;
     fruit->amt = 1;
     *pending_growth = 0;
-    objectPointResize(fruit);
     spawnFruit(*fruit,  0, snake1, play_width, play_height);
 }
 
@@ -36,18 +35,28 @@ void baseEat(void *fruit, Segmented_entity *snake, int *pending_growth) {
  * @param play_width Width of the play area.
  * @param play_height Height of the play area.
  */
-static void handleMilestoneFruit(fruitData *fruitAwardTarget, const Segmented_entity *snake, int play_width, int play_height, int pending_segments) {
+static bool handleMilestoneFruit(fruitData *fruitAwardTarget, const Segmented_entity *snake, int play_width, int play_height, int pending_segments) {
     if ((((snake->segments.amt + pending_segments) -2) % 10) != 0)
-        return;
+        return true;
+
     fruitAwardTarget->pointList.amt++;
-    objectPointResize(&fruitAwardTarget->pointList);
+    if (!objectPointResize(&fruitAwardTarget->pointList)) {
+        fruitAwardTarget->pointList.amt--;
+        return false;
+    }
+
     spawnFruit(fruitAwardTarget->pointList, fruitAwardTarget->pointList.amt-1, snake, play_width, play_height);
+    return true;
 }
 
-void handleFruitCollision(fruitData *collidedFruitData, Segmented_entity *snakeInfo, int collidedFruitNum, int play_width, int play_height, int *pending_growth) {
+bool handleFruitCollision(fruitData *collidedFruitData, Segmented_entity *snakeInfo, int collidedFruitNum, int play_width, int play_height, int *pending_growth) {
     collidedFruitData->onEat(collidedFruitData, snakeInfo, pending_growth);
-    handleMilestoneFruit(collidedFruitData, snakeInfo, play_width, play_height, *pending_growth);
+
+    if (!handleMilestoneFruit(collidedFruitData, snakeInfo, play_width, play_height, *pending_growth))
+        return false;
+
     spawnFruit(collidedFruitData->pointList, collidedFruitNum-1, snakeInfo, play_width, play_height);
+    return true;
 }
 
 int hiScoreCounter(int currentScore, int *highestScore) {

@@ -7,6 +7,7 @@
 #ifndef SNAKE_LOGIC_H
 #define SNAKE_LOGIC_H
 
+#include <stdbool.h>
 #include "engine/entity.h"
 #include "games/snake/snake_internal.h"
 
@@ -73,7 +74,8 @@ void baseEat(void *fruit, Segmented_entity *snake, int *pending_growth);
  * @param collidedFruitNum Number identifying the collected fruit.
  * @param play_width Width of the play area.
  * @param play_height Height of the play area.
+ * @return true if fruit processing succeeds, otherwise false on allocation failure.
  */
-void handleFruitCollision(fruitData *collidedFruitData, Segmented_entity *snakeInfo, int collidedFruitNum, int play_width, int play_height, int *pending_growth);
+bool handleFruitCollision(fruitData *collidedFruitData, Segmented_entity *snakeInfo, int collidedFruitNum, int play_width, int play_height, int *pending_growth);
 
 #endif // SNAKE_LOGIC_H

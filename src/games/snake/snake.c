@@ -131,7 +131,9 @@ static ModuleActionResult snake_update(void *state, const GameInput *input, floa
             int fruit_collision = collisionCheckOne(&runtime->normalFruitSet.pointList, &runtime->snake.segments, 0, runtime->snake.head);
 
             if (fruit_collision > 0) {
-                handleFruitCollision(&runtime->normalFruitSet, &runtime->snake, fruit_collision, runtime->play_width, runtime->play_height, &runtime->pending_growth);
+                if (!handleFruitCollision(&runtime->normalFruitSet, &runtime->snake, fruit_collision, runtime->play_width, runtime->play_height, &runtime->pending_growth))
+                    return MODULE_ACTION_ERROR_ALLOCATION;
+
                 audio_manager_play_sound(engine->audio, runtime->resources.fruit_eat);
             }
 

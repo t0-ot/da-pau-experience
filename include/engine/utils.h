@@ -8,6 +8,7 @@
 #ifndef UTILS_H
 #define UTILS_H
 
+#include <stdbool.h>
 #include "engine/core/game_types.h"
 
 /**
@@ -33,9 +34,9 @@ float ease(float time, float startValue, float change, float duration);
  * and the pointer is set to NULL.
  *
  * @param data Pointer to the Point_list to resize.
- * @return 1 when the operation completes successfully.
+ * @return true when the operation completes successfully.
  */
-int objectPointResize(Point_list *data);
+bool objectPointResize(Point_list *data);
 
 /**
  * @brief Calculates the Manhattan distance between two points.
