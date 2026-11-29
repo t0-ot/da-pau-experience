@@ -31,20 +31,23 @@ typedef struct {
 } fruit_catcher_textures;
 
 /** @brief Mutable gameplay and resource state for one Fruit Catcher session. */
-typedef struct{
+typedef struct {
     fruit_catcher_textures textures; /**< Session-owned texture resources. */
     Point_list fruits; /**< Active falling fruit positions. */
-    int score; /**< Current score. */
-    float fruit_timer; /**< Time accumulated toward the next fruit movement. */
-    float fruit_interval; /**< Time between fruit movement steps. */
+
     Point catcher; /**< Player catcher position. */
     Point lastDirInput; /**< Most recently applied movement direction. */
+    Point bad_apple; /**< Current hazard position. */
+
+    int score; /**< Current score. */
+
+    float fruit_timer; /**< Time accumulated toward the next fruit movement. */
+    float fruit_interval; /**< Time between fruit movement steps. */
     float player_move_timer; /**< Time accumulated toward player movement. */
     float player_move_interval; /**< Time between player movement steps. */
+    float bad_apple_timer; /**< Time remaining before the next hazard appears. */
 
     bool bad_apple_active; /**< Whether the hazard is currently falling. */
-    Point bad_apple; /**< Current hazard position. */
-    float bad_apple_timer; /**< Time remaining before the next hazard appears. */
 } catcher_runtime;
 
 static int clamp_int(int val, int min_val, int max_val) {

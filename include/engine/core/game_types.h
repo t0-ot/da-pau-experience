@@ -25,7 +25,7 @@ typedef struct {
  */
 typedef struct {
     Point *points; /**< Array containing the stored points. */
-    int16_t amt;   /**< Number of points currently stored. */
+    uint16_t amt;   /**< Number of points currently stored. */
 } Point_list;
 
 #endif // GAME_TYPES_H

@@ -7,12 +7,13 @@
 #define ANIMATION_H
 
 #include <stdbool.h>
+#include <stdint.h>
 #include "raylib.h"
 
 /**
  * @brief Status codes returned by animation operations.
  */
-typedef enum {
+typedef enum : uint8_t {
     ANIM_INVALID_ARGUMENTS, /**< One or more arguments are invalid. */
     ANIM_INVALID_CLIP, /**< The clip data is invalid. */
     ANIM_CLIP_SUCCESSFUL_INIT, /**< Clip initialization succeeded. */
@@ -24,7 +25,7 @@ typedef enum {
 /**
  * @brief Playback behavior for an animation clip.
  */
-typedef enum {
+typedef enum : uint8_t {
     ANIMATION_PLAY_ONCE, /**< Stop at the final frame. */
     ANIMATION_LOOP /**< Restart playback after the final frame. */
 } animation_playback_mode;
@@ -33,18 +34,18 @@ typedef enum {
  * @brief Describes the frame layout and playback behavior of an animation.
  */
 typedef struct {
+    float frame_duration; /**< Playback time for each frame, in seconds. */
+
     int start_x; /**< X coordinate of the first frame in the spritesheet. */
     int start_y; /**< Y coordinate of the first frame in the spritesheet. */
 
-    int frame_count; /**< Number of frames in the clip. */
+    uint16_t frame_count; /**< Number of frames in the clip. */
 
-    int sprite_columns; /**< Number of frames per spritesheet row. */
-    int sprite_rows; /**< Number of rows in the spritesheet. */
+    uint16_t sprite_columns; /**< Number of frames per spritesheet row. */
+    uint16_t sprite_rows; /**< Number of rows in the spritesheet. */
 
-    int frame_width; /**< Width of each frame in pixels. */
-    int frame_height; /**< Height of each frame in pixels. */
-
-    float frame_duration; /**< Playback time for each frame, in seconds. */
+    uint16_t frame_width; /**< Width of each frame in pixels. */
+    uint16_t frame_height; /**< Height of each frame in pixels. */
 
     animation_playback_mode playback_mode; /**< Whether playback loops or stops. */
 } animation_clip;
@@ -55,7 +56,7 @@ typedef struct {
 typedef struct {
     const animation_clip *clip; /**< Clip being played; not owned by the player. */
     float elapsed_time; /**< Time accumulated in the current playback. */
-    int current_frame; /**< Index of the currently displayed frame. */
+    uint16_t current_frame; /**< Index of the currently displayed frame. */
     bool is_playing; /**< Whether playback is active. */
     bool is_finished; /**< Whether a non-looping clip has completed. */
 } animation_player;

@@ -4,13 +4,14 @@
  */
 
 #ifndef SNAKE_INTERNAL_H
-#include "engine/resources/resource_group_manager.h"
 #define SNAKE_INTERNAL_H
+#include <stdint.h>
 #include "engine/resources/resource_group_manager.h"
 #include "engine/entity.h"
 #include "engine/animation/animation.h"
 #include "engine/assets/asset_manager.h"
 #include "engine/audio/audio_manager.h"
+#define MAX_INPUT_BUFFER 3
 
 /**
  * @brief Stores the runtime state of a Snake game session.
@@ -51,11 +52,9 @@ typedef struct {
 typedef struct snake_runtime {
     snake_resources resources; /**< Audio and texture resources for this session. */
     Segmented_entity snake; /**< The player's snake entity. */
-    defaultFruit baseFruit; /**< Properties of the standard fruit. */
     fruitData normalFruitSet; /**< Gameplay data and positions of active fruits. */
 
     Point last_dir_input; /**< Current movement direction of the snake. */
-    bool is_moving; /**< Whether the snake has started moving. */
 
     int currentHiScore; /**< Highest score achieved during this session. */
     int play_width; /**< Width of the playable grid in cells. */
@@ -63,16 +62,17 @@ typedef struct snake_runtime {
     int pending_growth; /**< Segments to add on subsequent movement steps. */
 
     float fruit_random_timer; /**< Time remaining before a random animation roll. */
-
     float move_timer; /**< Time accumulated toward the next movement. */
     float move_interval; /**< Time required between successive movements. */
 
-    animation_clip fruit_clip; /**< Fruit animation definition. */
     animation_player fruit_player; /**< Fruit animation playback state. */
+    animation_clip fruit_clip; /**< Fruit animation definition. */
 
-     Point buffered_dir[5]; /**< Direction queued for the next player movement. */
-    int buffered_dir_amt; /**< Whether a direction is currently queued. */
+    Point buffered_dir[MAX_INPUT_BUFFER]; /**< Directions queued for subsequent player movements. */
 
+    uint8_t buffered_dir_amt; /**< Number of directions currently queued. */
+    defaultFruit baseFruit; /**< Properties of the standard fruit. */
+    bool is_moving; /**< Whether the snake has started moving. */
 } snake_runtime;
 
 #endif // SNAKE_INTERNAL_H

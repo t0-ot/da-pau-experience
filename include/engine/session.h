@@ -10,8 +10,9 @@
 #define SESSION_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
-enum ModuleActionResult : int;
+enum ModuleActionResult : uint8_t;
 typedef enum ModuleActionResult ModuleActionResult;
 typedef struct GameModule GameModule;
 typedef struct EngineContext EngineContext;
@@ -19,7 +20,7 @@ typedef struct EngineContext EngineContext;
 /**
  * @brief Result codes returned when validating or activating a session module.
  */
-typedef enum SessionResult : int {
+typedef enum SessionResult : uint8_t {
     SESSION_SUCCESS, /**< Session operation completed successfully. */
     SESSION_ERROR_INVALID_SESSION, /**< Session or its engine context is invalid. */
     SESSION_ERROR_INVALID_MODULE, /**< Module or required callback is invalid. */

@@ -21,7 +21,7 @@ typedef struct AudioManager AudioManager;
 /**
  * @brief Error codes produced by audio-loading operations.
  */
-typedef enum {
+typedef enum : uint8_t {
     AUDIO_ERROR_NONE,
     AUDIO_ERROR_INVALID_ARGUMENT,
     AUDIO_ERROR_INVALID_GROUP,

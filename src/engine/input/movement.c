@@ -1,7 +1,7 @@
 #include "engine/input/movement.h"
 #include "engine/core/game_types.h"
 
-bool grid_movement_handler(Point *buffer, const GameInput *input, int *buffered_amt) {
+bool grid_movement_handler(Point *buffer, const GameInput *input, uint8_t *buffered_amt, uint8_t max_buffer_amt) {
     int dx = 0, dy = 0;
 
     if (input->up_pressed)    dy = -1;
@@ -12,7 +12,7 @@ bool grid_movement_handler(Point *buffer, const GameInput *input, int *buffered_
     if (dx == 0 && dy == 0) return false;
     if (dx != 0 && dy != 0) dx = 0;
 
-    if (*buffered_amt < 5) {
+    if (*buffered_amt < max_buffer_amt) {
         buffer[*buffered_amt] = (Point){dx, dy};
         (*buffered_amt)++;
     }
@@ -21,7 +21,7 @@ bool grid_movement_handler(Point *buffer, const GameInput *input, int *buffered_
 
 // cppcheck-suppress staticFunction
 // Intentionally non-static: this handler will be called from other modules.
-bool latch_movement_handler(const Point *target, Point *buffer, const GameInput *input, int *buffered_amt) {
+bool latch_movement_handler(const Point *target, Point *buffer, const GameInput *input, uint8_t *buffered_amt, uint8_t max_buffer_amt) {
     int dx = 0, dy = 0;
 
     if (input->up_pressed)    dy = -1;
@@ -43,15 +43,15 @@ bool latch_movement_handler(const Point *target, Point *buffer, const GameInput 
     if (is_same_dir)
         return false;
 
-    if (*buffered_amt < 5) {
+    if (*buffered_amt < max_buffer_amt) {
         buffer[*buffered_amt] = (Point){dx, dy};
         (*buffered_amt)++;
     }
     return true;
 }
 
-void latch_movement_no_reversal(const Point *target, Point *buffer, const GameInput *input, int *buffered_amt) {
-    latch_movement_handler(target, buffer, input, buffered_amt);
+void latch_movement_no_reversal(const Point *target, Point *buffer, const GameInput *input, uint8_t *buffered_amt, uint8_t max_buffer_amt) {
+    latch_movement_handler(target, buffer, input, buffered_amt, max_buffer_amt);
 
     bool is_reversing = false;
     if (*buffered_amt > 1)
@@ -63,7 +63,7 @@ void latch_movement_no_reversal(const Point *target, Point *buffer, const GameIn
         (*buffered_amt)--;
 }
 
-bool consume_buffer_input(Point *target, Point *buffer, int *buffer_amt) {
+bool consume_buffer_input(Point *target, Point *buffer, uint8_t *buffer_amt) {
     if (*buffer_amt <= 0)
         return false;
 

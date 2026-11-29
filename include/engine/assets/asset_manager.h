@@ -20,7 +20,7 @@ typedef struct AssetManager AssetManager;
 /**
  * @brief Error codes produced by texture-loading operations.
  */
-typedef enum {
+typedef enum : uint8_t {
     ASSET_ERROR_NONE,
     ASSET_ERROR_INVALID_ARGUMENT,
     ASSET_ERROR_INVALID_GROUP,

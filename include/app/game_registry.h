@@ -10,7 +10,8 @@
 #define GAME_REGISTRY_H
 
 #include "engine/core/game_module.h"
-enum menu_choice_type : int;
+#include <stdint.h>
+enum menu_choice_type : uint8_t;
 /** @brief Menu-choice enum type used by registry entries. */
 typedef enum menu_choice_type menu_choice_type;
 

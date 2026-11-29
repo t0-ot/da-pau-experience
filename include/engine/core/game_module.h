@@ -10,13 +10,14 @@
 #define GAME_MODULE_H
 
 #include <stddef.h>
+#include <stdint.h>
 #include "game_input.h"
 typedef struct EngineContext EngineContext;
 
 /**
  * @brief Result of a game module initialization callback.
  */
-typedef enum ModuleInitResult : int {
+typedef enum ModuleInitResult : uint8_t {
     MODULE_INIT_SUCCESS, /**< Module initialized successfully. */
     MODULE_INIT_ERROR_STATE_DATA, /**< Module state or required context is invalid. */
     MODULE_INIT_ERROR_ALLOCATION, /**< Module-owned memory allocation failed. */
@@ -26,7 +27,7 @@ typedef enum ModuleInitResult : int {
 /**
  * @brief Describes the result of a game module's update operation.
  */
-typedef enum ModuleActionResult : int {
+typedef enum ModuleActionResult : uint8_t {
     MODULE_ACTION_CONTINUE, /**< Continue running the current module. */
     MODULE_ACTION_QUIT,     /**< Request termination of the application. */
     MODULE_ACTION_FINISHED, /**< Indicate that the current module has finished. */

@@ -6,6 +6,8 @@
 #ifndef TRON_INTERNAL_H
 #define TRON_INTERNAL_H
 
+#include <stdbool.h>
+#include <stdint.h>
 #include "engine/entity.h"
 #include "engine/resources/resource_group_manager.h"
 #include "engine/assets/asset_manager.h"
@@ -17,12 +19,14 @@
 /** @brief Height of the Tron play area in grid cells. */
 #define TRON_HEIGHT 30
 
+#define MAX_INPUT_BUFFER 3
+
 /**
  * @brief Holds references to the Tron enemies.
  */
 typedef struct Enemy_list {
     Segmented_entity *enemy; /**< Array of enemy entities. */
-    int enemy_amt;           /**< Number of enemies in the array. */
+    uint8_t enemy_amt;           /**< Number of enemies in the array. */
 } Enemy_list;
 
 
@@ -39,6 +43,7 @@ typedef struct {
 /**
  * @brief Stores the runtime state of a Tron game session.
  */
+
 typedef struct tron_runtime {
     Segmented_entity player; /**< Player's lightcycle and trail. */
     Segmented_entity enemy[3]; /**< Enemy lightcycles and their trails. */
@@ -48,9 +53,15 @@ typedef struct tron_runtime {
 
     Point last_dir_input; /**< Player's most recent movement direction. */
 
-    int toggle_turbo; /**< Whether turbo movement is enabled. */
+    bool toggle_turbo; /**< Whether turbo movement is enabled. */
+    bool level_starting; /**< State indicating whether a level introduction is active. */
+
+    uint8_t enemy_distracted; /**< Remaining duration of enemy distraction. */
+    uint8_t buffered_dir_amt; /**< Whether a direction is currently queued. */
+
     int level; /**< Current level number. */
-    int enemy_distracted; /**< Remaining duration of enemy distraction. */
+    int attempt_number; /**< Number of attempts made in the current run. */
+
     float enemy_move_timer; /**< Accumulated time since previous enemy move. */
     float enemy_move_interval; /**< Time required between enemy movements. */
 
@@ -58,11 +69,7 @@ typedef struct tron_runtime {
     float move_interval; /**< Time required between player movements. */
     float intro_timer; /**< Remaining duration of the level introduction. */
 
-    Point buffered_dir[5]; /**< Direction queued for the next player movement. */
-    int buffered_dir_amt; /**< Whether a direction is currently queued. */
-
-    int level_starting; /**< State indicating whether a level introduction is active. */
-    int attempt_number; /**< Number of attempts made in the current run. */
+    Point buffered_dir[MAX_INPUT_BUFFER]; /**< Direction queued for the next player movement. */
 } tron_runtime;
 
 /** @brief Initial horizontal positions of the three enemies. */

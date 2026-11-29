@@ -10,7 +10,6 @@
 #include "games/tron/tron_render.h"
 
 #define TRON_MOVE_INTERVAL 0.10f
-#define MAX_INPUT_BUFFER 5
 
 static ModuleInitResult tron_init(void *state, EngineContext *engine) {
     tron_runtime *runtime = state;
@@ -106,7 +105,7 @@ static ModuleActionResult tron_update(
     }
     runtime->move_timer += delta_time;
     runtime->enemy_move_timer += delta_time;
-    latch_movement_no_reversal(&runtime->last_dir_input, runtime->buffered_dir, input, &runtime->buffered_dir_amt);
+    latch_movement_no_reversal(&runtime->last_dir_input, runtime->buffered_dir, input, &runtime->buffered_dir_amt, 3);
     if (runtime->toggle_turbo)
         runtime->move_interval = 0.05f;
     else

@@ -7,6 +7,7 @@
 #define MOVEMENT_H
 
 #include <stdbool.h>
+#include <stdint.h>
 #include "engine/core/game_types.h"
 #include "engine/core/game_input.h"
 
@@ -17,7 +18,7 @@
  * @param buffered_amt Number of queued directions, updated by the function.
  * @return true if a direction was queued.
  */
-bool grid_movement_handler(Point *buffer, const GameInput *input, int *buffered_amt);
+bool grid_movement_handler(Point *buffer, const GameInput *input, uint8_t *buffered_amt, uint8_t max_buffer_input);
 
 /**
  * @brief Queues directional input while preventing an immediate reversal.
@@ -27,7 +28,7 @@ bool grid_movement_handler(Point *buffer, const GameInput *input, int *buffered_
  * @param buffered_amt Number of queued directions, updated by the function.
  * @return true if a direction was queued.
  */
-bool latch_movement_handler(const Point *target, Point *buffer, const GameInput *input, int *buffered_amt);
+bool latch_movement_handler(const Point *target, Point *buffer, const GameInput *input, uint8_t *buffered_amt, uint8_t max_buffer_amt);
 
 /**
  * @brief Queues directional input while disallowing reverse directions.
@@ -36,7 +37,7 @@ bool latch_movement_handler(const Point *target, Point *buffer, const GameInput 
  * @param input Current input snapshot.
  * @param buffered_amt Number of queued directions, updated by the function.
  */
-void latch_movement_no_reversal(const Point *target, Point *buffer, const GameInput *input, int *buffered_amt);
+void latch_movement_no_reversal(const Point *target, Point *buffer, const GameInput *input, uint8_t *buffered_amt, uint8_t max_buffer_amt);
 
 /**
  * @brief Applies and removes the oldest queued direction.
@@ -45,7 +46,7 @@ void latch_movement_no_reversal(const Point *target, Point *buffer, const GameIn
  * @param buffer_amt Number of queued directions, updated by the function.
  * @return true if a buffered direction was applied.
  */
-bool consume_buffer_input(Point *target, Point *buffer, int *buffer_amt);
+bool consume_buffer_input(Point *target, Point *buffer, uint8_t *buffer_amt);
 
 /**
  * @brief Checks whether the input snapshot contains directional input.

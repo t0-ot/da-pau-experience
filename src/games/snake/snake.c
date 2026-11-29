@@ -14,7 +14,6 @@
 #define SNAKE_WIDTH 22
 #define SNAKE_HEIGHT 20
 #define SNAKE_MOVE_INTERVAL 0.12f
-#define MAX_INPUT_BUFFER 5
 
 static ModuleInitResult snake_init(void *state, EngineContext *engine) {
     snake_runtime *runtime = state;
@@ -89,7 +88,7 @@ static ModuleActionResult snake_update(void *state, const GameInput *input, floa
     if (input->back)
         return MODULE_ACTION_FINISHED;
 
-    latch_movement_no_reversal(&runtime->last_dir_input, runtime->buffered_dir, input, &runtime->buffered_dir_amt);
+    latch_movement_no_reversal(&runtime->last_dir_input, runtime->buffered_dir, input, &runtime->buffered_dir_amt, 5);
     if (!runtime->is_moving) {
         if ( !has_directional_input(input) && runtime->buffered_dir_amt == 0) {
             return MODULE_ACTION_CONTINUE;

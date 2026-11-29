@@ -31,14 +31,14 @@ typedef struct {
  */
 typedef struct {
     int highlighted_choice; /**< Index of the currently highlighted option. */
-    menu_choice_type selected_choice; /**< Choice confirmed by the player. */
 
     float input_cooldown; /**< Remaining delay before another navigation input. */
     float animation_time; /**< Elapsed time of the exit animation. */
     float animation_duration; /**< Total duration of the exit animation. */
 
+    menu_choice_type selected_choice; /**< Choice confirmed by the player. */
     bool is_animating_out; /**< Whether the menu is transitioning out. */
-} MenuRuntime;
+} menu_runtime;
 
 /**
  * @brief Static menu option definitions.
@@ -64,7 +64,7 @@ static const MenuConfig MENU_REGISTRY[] = {
  * @return MODULE_INIT_SUCCESS when the menu state is initialized.
  */
 static ModuleInitResult menu_init(void *state, EngineContext *engine) {
-    MenuRuntime *runtime = state;
+    menu_runtime *runtime = state;
 
     if (runtime == NULL)
         return MODULE_INIT_ERROR_STATE_DATA;
@@ -95,7 +95,7 @@ static ModuleActionResult menu_update(
     float delta_time,
     EngineContext *engine
 ) {
-    MenuRuntime *runtime = state;
+    menu_runtime *runtime = state;
 
     if (runtime == NULL || input == NULL)
         return MODULE_ACTION_QUIT;
@@ -149,7 +149,7 @@ static ModuleActionResult menu_update(
  * @param engine Shared engine services (unused by menu drawing).
  */
 static void menu_draw(void *state, EngineContext *engine) {
-    const MenuRuntime *runtime = state;
+    const menu_runtime *runtime = state;
 
     if (runtime == NULL)
         return;
@@ -213,7 +213,7 @@ menu_choice_type menu_get_exit_choice(const void *state) {
     if (state == NULL)
         return MENU_CHOICE_NONE;
 
-    const MenuRuntime *runtime = state;
+    const menu_runtime *runtime = state;
     return runtime->selected_choice;
 }
 
@@ -221,7 +221,7 @@ menu_choice_type menu_get_exit_choice(const void *state) {
  * @brief Main menu module definition.
  */
 const GameModule menu_module = {
-    .state_size = sizeof(MenuRuntime),
+    .state_size = sizeof(menu_runtime),
     .init = menu_init,
     .update = menu_update,
     .draw = menu_draw,

@@ -11,11 +11,12 @@
 #define MENU_H
 
 #include "engine/core/game_module.h"
+#include <stdint.h>
 
 /**
  * @brief Available selections in the main menu.
  */
-typedef enum menu_choice_type : int {
+typedef enum menu_choice_type : uint8_t {
     MENU_CHOICE_PLAY_SNAKE, /**< Launch Snake. */
     MENU_CHOICE_PLAY_TRON,  /**< Launch Tron. */
     MENU_CHOICE_PLAY_FRUITCATCHER, /**< Launch Fruit Catcher. */

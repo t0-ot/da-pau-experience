@@ -11,6 +11,7 @@
 #define ENTITY_H_INCLUDED
 
 #include <stdbool.h>
+#include <stdint.h>
 #include "engine/core/game_types.h"
 
 /**
@@ -18,9 +19,9 @@
  */
 typedef struct {
     Point_list segments; /**< Positions and count of the entity's segments. */
-    int head;            /**< Index of the newest segment (head). */
-    int tail;            /**< Index of the oldest segment (tail). */
-    int capacity;        /**< Number of allocated slots in segments.points. */
+    uint16_t head;            /**< Index of the newest segment (head). */
+    uint16_t tail;            /**< Index of the oldest segment (tail). */
+    uint16_t capacity;        /**< Number of allocated slots in segments.points. */
     bool alive;          /**< Whether the entity is currently alive. */
 } Segmented_entity;
 

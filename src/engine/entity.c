@@ -66,7 +66,7 @@ int check_seg_entity_life(const Segmented_entity *entity, const Point *last_dir,
 }
 
 void reset_entity(Segmented_entity *entity, int seg_len, int x, int y) {
-    if (entity == NULL || seg_len < 0 || seg_len > entity->capacity || entity->segments.points == NULL)
+    if (entity == NULL || seg_len <= 0 || seg_len > entity->capacity || entity->segments.points == NULL)
         return;
 
     entity->segments.amt = seg_len;

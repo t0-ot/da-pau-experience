@@ -1,10 +1,12 @@
 #ifndef AUDIO_BACKEND_H
 #define AUDIO_BACKEND_H
 
+#include <stdint.h>
+
 typedef struct MusicResource MusicResource;
 typedef struct SoundResource SoundResource;
 
-typedef enum {
+typedef enum : uint8_t {
     AUDIO_BACKEND_SUCCESS,
     AUDIO_BACKEND_FILE_NOT_FOUND,
     AUDIO_BACKEND_OUT_OF_MEMORY,

@@ -2,10 +2,11 @@
 #define TEXTURE_BACKEND_H
 
 #include "raylib.h"
+#include <stdint.h>
 
 typedef struct TextureResource TextureResource;
 
-typedef enum {
+typedef enum : uint8_t{
     TEXTURE_BACKEND_SUCCESS,
     TEXTURE_BACKEND_FILE_NOT_FOUND,
     TEXTURE_BACKEND_OUT_OF_MEMORY,

@@ -50,9 +50,7 @@ static void generate_row(frogger_runtime *runtime, int world_row) {
     row->pickup_type = PICKUP_NONE;
     row->pickup_col = -1;
 
-    for (int c = 0; c < FROGGER_COLS; c++) {
-        row->blocked_cols[c] = false;
-    }
+    row->blocked_cols = 0;
 
     if (world_row <= 2) {
         row->type = LANE_SIDEWALK;
@@ -84,7 +82,7 @@ static void generate_row(frogger_runtime *runtime, int world_row) {
                 continue;
 
             if (posts < 5 && (rand() % 100) < 22) {
-                row->blocked_cols[c] = true;
+                street_row_set_blocked(row, c);
                 posts++;
             }
         }
@@ -191,7 +189,7 @@ static void spawn_guaranteed_buff(frogger_runtime *runtime) {
     int col = 2 + (rand() % (FROGGER_COLS - 4));
     for (int tries = 0; tries < FROGGER_COLS; tries++) {
         int test_col = (col + tries) % FROGGER_COLS;
-        if (row->type != LANE_SIDEWALK || !row->blocked_cols[test_col]) {
+        if (row->type != LANE_SIDEWALK || !street_row_is_blocked(row, test_col)) {
             col = test_col;
             break;
         }
@@ -328,7 +326,7 @@ void frogger_update_logic(
     }
 
     /* 1. Capture directional input */
-    grid_movement_handler(runtime->input_buffer, input, &runtime->buffered_amt);
+    grid_movement_handler(runtime->input_buffer, input, &runtime->buffered_amt, 3);
 
     /* 2. Consume buffered input when ready */
     if (runtime->hop_ease_timer <= 0.0f) {
@@ -355,7 +353,7 @@ void frogger_update_logic(
 
                 bool blocked =
                     dest->type == LANE_SIDEWALK &&
-                    dest->blocked_cols[target_col];
+                    street_row_is_blocked(dest, target_col);
 
                 if (!blocked) {
                     runtime->player.posX = target_col;

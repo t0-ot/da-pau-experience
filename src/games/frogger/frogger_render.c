@@ -203,7 +203,7 @@ void frogger_render_game(const frogger_runtime *runtime) {
         /* Sidewalk street posts / barriers */
         if (row->type == LANE_SIDEWALK) {
             for (int c = 0; c < FROGGER_COLS; c++) {
-                if (row->blocked_cols[c]) {
+                if (street_row_is_blocked(row, c)) {
                     int post_x = offset_x + c * STREET_CELL_SIZE;
                     DrawRectangle(post_x + 8, row_y + 8, STREET_CELL_SIZE - 16, STREET_CELL_SIZE - 16, DARKBROWN);
                     DrawRectangleLines(post_x + 8, row_y + 8, STREET_CELL_SIZE - 16, STREET_CELL_SIZE - 16, ORANGE);
