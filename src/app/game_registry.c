@@ -1,3 +1,7 @@
+/**
+ * @file game_registry.c
+ * @brief application registry C source file that manages the available games and game selection.
+ */
 #include <stdio.h>
 #include <stddef.h>
 

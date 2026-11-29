@@ -1,4 +1,7 @@
-
+/**
+ * @file asset_manager.c
+ * @brief Implementation code for applications asset manager.
+ */
 #include <stdlib.h>
 #include <string.h>
 
