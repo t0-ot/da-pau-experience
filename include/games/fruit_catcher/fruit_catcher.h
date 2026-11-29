@@ -1,3 +1,8 @@
+/**
+ * @file fruit_catcher.h
+ * @brief Exposes the Fruit Catcher game module to the application registry.
+ */
+
 #ifndef FRUIT_CATCHER_H_INCLUDED
 #define FRUIT_CATCHER_H_INCLUDED
 

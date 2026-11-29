@@ -1,3 +1,8 @@
+/**
+ * @file texture.h
+ * @brief Defines generation-checked texture handles.
+ */
+
 #ifndef TEXTURE_H
 #define TEXTURE_H
 

@@ -227,7 +227,6 @@ static void trigger_game_over(frogger_runtime *runtime, DeathReason reason) {
 
 /**
  * @brief Resets a Frogger session to its initial playable state.
- * @param runtime Runtime state to initialize.
  */
 void frogger_init_state(frogger_runtime *runtime) {
     runtime->player = (Point){ FROGGER_COLS / 2, 1 };
@@ -272,9 +271,6 @@ void frogger_init_state(frogger_runtime *runtime) {
 
 /**
  * @brief Advances timers, input, scrolling, collisions, and score state.
- * @param runtime Frogger state to update.
- * @param input Input snapshot for the current frame.
- * @param delta_time Elapsed frame time in seconds.
  */
 void frogger_update_logic(
     frogger_runtime *runtime,

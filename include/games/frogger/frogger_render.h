@@ -1,3 +1,8 @@
+/**
+ * @file frogger_render.h
+ * @brief Declares the Frogger scene renderer.
+ */
+
 #ifndef FROGGER_RENDER_H_INCLUDED
 #define FROGGER_RENDER_H_INCLUDED
 

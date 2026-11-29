@@ -1,3 +1,8 @@
+/**
+ * @file audio_device.h
+ * @brief Declares audio-device initialization and shutdown.
+ */
+
 #ifndef AUDIO_DEVICE_H
 #define AUDIO_DEVICE_H
 

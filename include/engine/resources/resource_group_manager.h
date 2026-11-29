@@ -1,3 +1,8 @@
+/**
+ * @file resource_group_manager.h
+ * @brief Declares resource-group handles and lifecycle operations.
+ */
+
 #ifndef RESOURCE_GROUP_MANAGER_H
 #define RESOURCE_GROUP_MANAGER_H
 

@@ -1,3 +1,7 @@
+/**
+ * @file fruit_catcher.c
+ * @brief Main module entry points, ResourceGroup lifecycle, and GameModule vtable for Fruit Catcher.
+ */
 #include "raylib.h"
 #include <stdio.h>
 #include <math.h>

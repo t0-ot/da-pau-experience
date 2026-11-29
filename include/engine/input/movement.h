@@ -1,3 +1,8 @@
+/**
+ * @file movement.h
+ * @brief Declares shared grid-direction buffering utilities.
+ */
+
 #ifndef MOVEMENT_H
 #define MOVEMENT_H
 

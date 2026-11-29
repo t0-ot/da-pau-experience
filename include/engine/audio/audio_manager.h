@@ -1,3 +1,8 @@
+/**
+ * @file audio_manager.h
+ * @brief Declares audio resource loading and playback operations.
+ */
+
 #ifndef AUDIO_MANAGER_H
 #define AUDIO_MANAGER_H
 

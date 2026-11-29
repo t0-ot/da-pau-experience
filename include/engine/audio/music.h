@@ -1,3 +1,8 @@
+/**
+ * @file music.h
+ * @brief Defines handles for managed music resources.
+ */
+
 #ifndef MUSIC_H
 #define MUSIC_H
 

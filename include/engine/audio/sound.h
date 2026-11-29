@@ -1,3 +1,8 @@
+/**
+ * @file sound.h
+ * @brief Defines handles for managed sound resources.
+ */
+
 #ifndef SOUND_H
 #define SOUND_H
 

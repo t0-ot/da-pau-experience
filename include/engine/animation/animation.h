@@ -1,3 +1,8 @@
+/**
+ * @file animation.h
+ * @brief Defines animation clips, playback state, and animation operations.
+ */
+
 #ifndef ANIMATION_H
 #define ANIMATION_H
 

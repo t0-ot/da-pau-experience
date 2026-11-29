@@ -1,3 +1,8 @@
+/**
+ * @file frogger.h
+ * @brief Legacy Pacman Frogger module declaration.
+ */
+
 #ifndef FROGGER_H_INCLUDED
 #define FROGGER_H_INCLUDED
 

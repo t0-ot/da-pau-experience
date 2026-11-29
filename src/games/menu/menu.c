@@ -1,4 +1,3 @@
-
 /**
  * @file menu.c
  * @brief Main menu logic and Raylib rendering.

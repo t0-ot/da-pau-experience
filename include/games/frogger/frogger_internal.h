@@ -1,3 +1,8 @@
+/**
+ * @file frogger_internal.h
+ * @brief Defines Frogger gameplay state, lane data, and constants.
+ */
+
 #ifndef FROGGER_INTERNAL_H_INCLUDED
 #define FROGGER_INTERNAL_H_INCLUDED
 
@@ -9,10 +14,15 @@
 #include "engine/animation/animation.h"
 #include "engine/input/movement.h"
 
+/** @brief Number of columns in the Frogger playfield. */
 #define FROGGER_COLS 15
+/** @brief Number of rows visible in the Frogger playfield. */
 #define FROGGER_VISIBLE_ROWS 14
+/** @brief Number of rows retained in the scrolling row buffer. */
 #define FROGGER_BUFFER_ROWS 24
+/** @brief Maximum moving objects stored in one lane. */
 #define FROGGER_MAX_LANE_OBJECTS 4
+/** @brief Maximum number of buffered player directions. */
 #define FROGGER_INPUT_BUFFER_SIZE 4
 
 /** @brief Terrain category used by generated street rows. */

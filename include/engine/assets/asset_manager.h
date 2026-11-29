@@ -1,3 +1,8 @@
+/**
+ * @file asset_manager.h
+ * @brief Declares texture asset loading and error reporting.
+ */
+
 #ifndef ASSET_MANAGER_H
 #define ASSET_MANAGER_H
 

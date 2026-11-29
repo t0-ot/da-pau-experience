@@ -101,10 +101,6 @@ static void draw_street_food_pickup(PickupType type, int cell_x, int row_y) {
     }
 }
 
-/**
- * @brief Renders the board, player, HUD, and active effects.
- * @param runtime Frogger state to render.
- */
 void frogger_render_game(const frogger_runtime *runtime) {
     int board_width  = FROGGER_COLS * STREET_CELL_SIZE;
     int board_height = FROGGER_VISIBLE_ROWS * STREET_CELL_SIZE;

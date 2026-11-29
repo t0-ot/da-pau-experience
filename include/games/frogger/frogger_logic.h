@@ -1,3 +1,8 @@
+/**
+ * @file frogger_logic.h
+ * @brief Declares Frogger gameplay initialization, updates, and row queries.
+ */
+
 #ifndef FROGGER_LOGIC_H_INCLUDED
 #define FROGGER_LOGIC_H_INCLUDED
 

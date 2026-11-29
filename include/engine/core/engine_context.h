@@ -1,3 +1,8 @@
+/**
+ * @file engine_context.h
+ * @brief Defines shared engine services passed to game modules.
+ */
+
 #ifndef ENGINE_CONTEXT_H
 #define ENGINE_CONTEXT_H
 

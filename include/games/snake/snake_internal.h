@@ -1,3 +1,8 @@
+/**
+ * @file snake_internal.h
+ * @brief Defines Snake fruit data and per-session runtime state.
+ */
+
 #ifndef SNAKE_INTERNAL_H
 #include "engine/resources/resource_group_manager.h"
 #define SNAKE_INTERNAL_H

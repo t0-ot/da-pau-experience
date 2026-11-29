@@ -1,3 +1,8 @@
+/**
+ * @file frogger.h
+ * @brief Exposes the Frogger game module to the application registry.
+ */
+
 #ifndef FROGGER_H_INCLUDED
 #define FROGGER_H_INCLUDED
 
