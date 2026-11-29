@@ -33,7 +33,7 @@ The goal is to create a cohesive gaming experience while keeping the architectur
 
 ## 🛠️ Built With
 
-- **C** – Primary programming language.
+- **C23** – Primary programming language.
 - **Raylib** – Graphics, rendering, and multimedia foundation.
 - **Git** – Version control.
 - **Cppcheck** – Static analysis and code quality checks.
@@ -45,7 +45,7 @@ Da-Pau is currently distributed as a source-code project. Precompiled binaries a
 To try the application, clone the repository, make sure the required build dependencies are available, and compile the project using its build configuration.
 
 ### Prerequisites
-* **Git**, **GCC**, and **Make** (e.g., `build-essential` on Debian/Ubuntu, or **MinGW-w64** / **MSYS2** on Windows)
+* A **C23-compatible compiler**, **Git**, **GCC**, and **Make** (e.g., `build-essential` on Debian/Ubuntu, or **MinGW-w64** / **MSYS2** on Windows)
 * **Linux users only:** X11 and OpenGL development headers (e.g., `libgl1-mesa-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev`) required to compile Raylib
 
 ### 1. Clone the Repository
@@ -89,10 +89,10 @@ cd da-pau-experience
 
 Da-Pau is an ongoing project, and there are still plenty of improvements planned.
 
-- [ ] Complete application installer and distribution.
-- [ ] Integrate sound effects and audio functionality.
-- [ ] Expand the use of spritesheets and visual assets.
-- [ ] Further develop the shared animation system.
+- [x] Complete application installer and distribution.
+- [x] Integrate sound effects and audio functionality.
+- [x] Expand the use of spritesheets and visual assets.
+- [ ] Further develop the shared animation and sound system.
 - [ ] Add more games to the launcher.
 - [ ] Continue improving and refining the shared engine architecture.
 
