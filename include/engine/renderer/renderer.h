@@ -61,12 +61,29 @@ void renderer_end_frame(void);
  */
 float renderer_get_delta_time(void);
 
+/**
+ * @brief Draws an entire texture into a destination rectangle.
+ * @param manager Asset manager used to resolve the texture handle.
+ * @param texture Texture handle to draw.
+ * @param texture_data Destination rectangle in window coordinates.
+ * @return true if the texture was resolved and drawn; otherwise false.
+ */
 bool renderer_draw_texture(
     const AssetManager *manager,
     TextureHandle texture,
     Rectangle texture_data
 );
 
+/**
+ * @brief Draws a source region of a texture into a destination rectangle.
+ * @param manager Asset manager used to resolve the texture handle.
+ * @param texture Texture handle to draw.
+ * @param source Source rectangle within the texture.
+ * @param destination Destination rectangle in window coordinates.
+ * @param origin Origin used for rotation, in destination coordinates.
+ * @param rotation Rotation angle in degrees.
+ * @return true if the region was resolved and drawn; otherwise false.
+ */
 bool renderer_draw_texture_region(
     const AssetManager *manager,
     TextureHandle texture,

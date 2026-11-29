@@ -13,11 +13,14 @@
 #include "game_input.h"
 typedef struct EngineContext EngineContext;
 
+/**
+ * @brief Result of a game module initialization callback.
+ */
 typedef enum ModuleInitResult : int {
-    MODULE_INIT_SUCCESS,
-    MODULE_INIT_ERROR_STATE_DATA,
-    MODULE_INIT_ERROR_ALLOCATION,
-    MODULE_INIT_ERROR_INITIALIZATION
+    MODULE_INIT_SUCCESS, /**< Module initialized successfully. */
+    MODULE_INIT_ERROR_STATE_DATA, /**< Module state or required context is invalid. */
+    MODULE_INIT_ERROR_ALLOCATION, /**< Module-owned memory allocation failed. */
+    MODULE_INIT_ERROR_INITIALIZATION /**< Other module initialization failure. */
 } ModuleInitResult;
 
 /**
@@ -26,12 +29,22 @@ typedef enum ModuleInitResult : int {
 typedef enum ModuleActionResult : int {
     MODULE_ACTION_CONTINUE, /**< Continue running the current module. */
     MODULE_ACTION_QUIT,     /**< Request termination of the application. */
-    MODULE_ACTION_FINISHED,  /**< Indicate that the current module has finished. */
-    MODULE_ACTION_ERROR_ALLOCATION,
-    MODULE_ACTION_ERROR
+    MODULE_ACTION_FINISHED, /**< Indicate that the current module has finished. */
+    MODULE_ACTION_ERROR_ALLOCATION, /**< An update-time allocation failed. */
+    MODULE_ACTION_ERROR /**< An update-time operation failed. */
 } ModuleActionResult;
 
+/**
+ * @brief Writes a module initialization failure to standard error.
+ * @param result Initialization result to describe.
+ * @param error_message Additional context, or NULL for no context.
+ */
 void module_print_init_error(ModuleInitResult result, const char *error_message);
+
+/**
+ * @brief Writes a module update failure to standard error.
+ * @param result Action result to describe.
+ */
 void module_print_action_error(ModuleActionResult result);
 
 /**

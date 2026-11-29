@@ -18,8 +18,8 @@
 typedef enum menu_choice_type : int {
     MENU_CHOICE_PLAY_SNAKE, /**< Launch Snake. */
     MENU_CHOICE_PLAY_TRON,  /**< Launch Tron. */
-    MENU_CHOICE_PLAY_FRUITCATCHER, /**< Launch Fruit Catcher */
-    MENU_CHOICE_PLAY_FROGGER, /**< Launch Pacman */
+    MENU_CHOICE_PLAY_FRUITCATCHER, /**< Launch Fruit Catcher. */
+    MENU_CHOICE_PLAY_FROGGER, /**< Launch Frogger. */
     MENU_CHOICE_NONE,       /**< No selection has been made. */
     MENU_CHOICE_QUIT        /**< Exit the application. */
 } menu_choice_type;
@@ -33,7 +33,6 @@ extern const GameModule menu_module;
 
 /**
  * @brief Retrieves the selection made before the menu finished.
- *
  * @param state Pointer to the menu's runtime state.
  * @return The selected menu choice, or MENU_CHOICE_NONE if state is NULL.
  */

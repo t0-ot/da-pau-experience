@@ -32,34 +32,38 @@ typedef struct {
     Point_list pointList; /**< Positions of the fruit instances. */
 } fruitData;
 
- typedef struct {
-    ResourceGroupHandle assets;
+/**
+ * @brief Resource handles owned by one Snake session.
+ */
+typedef struct {
+    ResourceGroupHandle assets; /**< Group owning the session resources. */
 
-    SoundHandle fruit_eat;
-    TextureHandle fruit_texture;
+    SoundHandle fruit_eat; /**< Sound played when fruit is collected. */
+    TextureHandle fruit_texture; /**< Texture used to draw fruit. */
 } snake_resources;
 
+/** @brief Mutable runtime state for one Snake session. */
 typedef struct snake_runtime {
-    snake_resources resources;
+    snake_resources resources; /**< Audio and texture resources for this session. */
     Segmented_entity snake; /**< The player's snake entity. */
     defaultFruit baseFruit; /**< Properties of the standard fruit. */
     fruitData normalFruitSet; /**< Gameplay data and positions of active fruits. */
 
     Point last_dir_input; /**< Current movement direction of the snake. */
-    bool is_moving;
+    bool is_moving; /**< Whether the snake has started moving. */
 
     int currentHiScore; /**< Highest score achieved during this session. */
     int play_width; /**< Width of the playable grid in cells. */
     int play_height; /**< Height of the playable grid in cells. */
-    int pending_growth;
+    int pending_growth; /**< Segments to add on subsequent movement steps. */
 
-    float fruit_random_timer;
+    float fruit_random_timer; /**< Time remaining before a random animation roll. */
 
     float move_timer; /**< Time accumulated toward the next movement. */
     float move_interval; /**< Time required between successive movements. */
 
-    animation_clip fruit_clip;
-    animation_player fruit_player;
+    animation_clip fruit_clip; /**< Fruit animation definition. */
+    animation_player fruit_player; /**< Fruit animation playback state. */
 
      Point buffered_dir[5]; /**< Direction queued for the next player movement. */
     int buffered_dir_amt; /**< Whether a direction is currently queued. */

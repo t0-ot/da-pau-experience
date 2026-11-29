@@ -1,8 +1,9 @@
 #include <stdlib.h>
 #include "texture_backend.h"
 
+/** @brief Raylib-backed texture resource. */
 struct TextureResource {
-    Texture2D texture;
+    Texture2D texture; /**< Loaded Raylib texture. */
 };
 
 TextureBackendResult texture_backend_load(const char *path, TextureResource **out_resource) {

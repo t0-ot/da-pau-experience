@@ -11,47 +11,50 @@
 /* -------------------------------------------------- */
 
 typedef enum {
-    MUSIC_STATE_STOPPED,
-    MUSIC_STATE_PLAYING,
-    MUSIC_STATE_PAUSED
+    MUSIC_STATE_STOPPED, /**< No music is currently playing. */
+    MUSIC_STATE_PLAYING, /**< Music playback is active. */
+    MUSIC_STATE_PAUSED /**< Music playback is paused. */
 } MusicPlaybackState;
 
+/** @brief Slot metadata and backend resource for one loaded music file. */
 typedef struct {
-    uint32_t generation;
-    bool active;
+    uint32_t generation; /**< Handle generation for this slot. */
+    bool active; /**< Whether the slot currently owns a music entry. */
 
-    char *path;
-    MusicResource *resource;
+    char *path; /**< Duplicated path used for per-group reuse. */
+    MusicResource *resource; /**< Backend music resource, if loading succeeded. */
 
-    ResourceGroupHandle owner;
-    AudioError load_error;
+    ResourceGroupHandle owner; /**< Group responsible for this resource's lifetime. */
+    AudioError load_error; /**< Error from the most recent load attempt. */
 } MusicSlot;
 
+/** @brief Slot metadata and backend resource for one loaded sound file. */
 typedef struct {
-    uint32_t generation;
-    bool active;
+    uint32_t generation; /**< Handle generation for this slot. */
+    bool active; /**< Whether the slot currently owns a sound entry. */
 
-    char *path;
-    SoundResource *resource;
+    char *path; /**< Duplicated path used for per-group reuse. */
+    SoundResource *resource; /**< Backend sound resource, if loading succeeded. */
 
-    ResourceGroupHandle owner;
-    AudioError load_error;
+    ResourceGroupHandle owner; /**< Group responsible for this resource's lifetime. */
+    AudioError load_error; /**< Error from the most recent load attempt. */
 } SoundSlot;
 
+/** @brief Audio resources and playback state owned by the audio subsystem. */
 struct AudioManager {
-    ResourceGroupManager *groups;
+    ResourceGroupManager *groups; /**< Manager that owns audio resource groups. */
 
-    MusicSlot *music;
-    SoundSlot *sounds;
+    MusicSlot *music; /**< Dynamically allocated music slots. */
+    SoundSlot *sounds; /**< Dynamically allocated sound slots. */
 
-    size_t music_count;
-    size_t music_capacity;
+    size_t music_count; /**< Number of music slots in use. */
+    size_t music_capacity; /**< Allocated number of music slots. */
 
-    size_t sound_count;
-    size_t sound_capacity;
+    size_t sound_count; /**< Number of sound slots in use. */
+    size_t sound_capacity; /**< Allocated number of sound slots. */
 
-    MusicHandle active_music;
-    MusicPlaybackState music_state;
+    MusicHandle active_music; /**< Handle of the currently selected music. */
+    MusicPlaybackState music_state; /**< Current music playback state. */
 };
 
 /* -------------------------------------------------- */

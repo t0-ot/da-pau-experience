@@ -4,22 +4,37 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* Opaque resource group manager. */
+/**
+ * @brief Opaque manager that owns resource-group lifetimes.
+ */
 typedef struct ResourceGroupManager ResourceGroupManager;
 
-/* Identifies a resource ownership group. */
+/**
+ * @brief Identifies a group whose resources share a cleanup lifetime.
+ */
 typedef struct {
-    uint32_t index;
-    uint32_t generation;
+    uint32_t index; /**< Slot containing the group. */
+    uint32_t generation; /**< Slot generation used to reject stale handles. */
 } ResourceGroupHandle;
 
+/** @brief Invalid resource-group handle value. */
 #define RESOURCE_GROUP_INVALID ((ResourceGroupHandle){0, 0})
 
-/* Resource group management. */
+/**
+ * @brief Creates a resource group.
+ * @param manager Resource-group manager.
+ * @return A valid group handle, or RESOURCE_GROUP_INVALID on failure.
+ */
 ResourceGroupHandle resource_group_manager_create_group(
     ResourceGroupManager *manager
 );
 
+/**
+ * @brief Destroys a group and notifies registered resource managers.
+ * @param manager Resource-group manager.
+ * @param group Group to destroy.
+ * @return true if the handle identified an active group; otherwise false.
+ */
 bool resource_group_manager_destroy_group(ResourceGroupManager *manager, ResourceGroupHandle group);
 
 #endif

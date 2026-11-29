@@ -12,8 +12,10 @@
 #include "games/frogger/frogger_internal.h"
 #include "games/frogger/frogger_logic.h"
 
+/** @brief Rendered width and height of one Frogger grid cell in pixels. */
 #define STREET_CELL_SIZE 40
 
+/** @brief Color palette used for generated jeepneys. */
 static const Color JEEPNEY_COLORS[] = {
     YELLOW,
     ORANGE,
@@ -22,6 +24,14 @@ static const Color JEEPNEY_COLORS[] = {
     MAGENTA
 };
 
+/**
+ * @brief Draws a vehicle or plank at its calculated screen position.
+ * @param obj Lane object to draw.
+ * @param draw_x Horizontal pixel position.
+ * @param draw_w Width in pixels.
+ * @param row_y Vertical pixel position of the lane.
+ * @param fishball_active Whether vehicles should be highlighted as platforms.
+ */
 static void draw_vehicle_or_plank(
     LaneObject obj,
     int draw_x,
@@ -59,6 +69,12 @@ static void draw_vehicle_or_plank(
     }
 }
 
+/**
+ * @brief Draws a collectible street-food pickup.
+ * @param type Pickup type to draw.
+ * @param cell_x Horizontal position of its grid cell in pixels.
+ * @param row_y Vertical position of its row in pixels.
+ */
 static void draw_street_food_pickup(PickupType type, int cell_x, int row_y) {
     if (type == PICKUP_NONE)
         return;
@@ -85,6 +101,10 @@ static void draw_street_food_pickup(PickupType type, int cell_x, int row_y) {
     }
 }
 
+/**
+ * @brief Renders the board, player, HUD, and active effects.
+ * @param runtime Frogger state to render.
+ */
 void frogger_render_game(const frogger_runtime *runtime) {
     int board_width  = FROGGER_COLS * STREET_CELL_SIZE;
     int board_height = FROGGER_VISIBLE_ROWS * STREET_CELL_SIZE;

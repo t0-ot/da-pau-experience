@@ -16,15 +16,22 @@ typedef enum ModuleActionResult ModuleActionResult;
 typedef struct GameModule GameModule;
 typedef struct EngineContext EngineContext;
 
+/**
+ * @brief Result codes returned when validating or activating a session module.
+ */
 typedef enum SessionResult : int {
-    SESSION_SUCCESS,
-    SESSION_ERROR_INVALID_SESSION,
-    SESSION_ERROR_INVALID_MODULE,
-    SESSION_ERROR_INVALID_MODULE_STATE,
-    SESSION_ERROR_MODULE_ALLOCATION,
-    SESSION_ERROR_MODULE_INITIALIZATION
+    SESSION_SUCCESS, /**< Session operation completed successfully. */
+    SESSION_ERROR_INVALID_SESSION, /**< Session or its engine context is invalid. */
+    SESSION_ERROR_INVALID_MODULE, /**< Module or required callback is invalid. */
+    SESSION_ERROR_INVALID_MODULE_STATE, /**< Module has no runtime state storage. */
+    SESSION_ERROR_MODULE_ALLOCATION, /**< Runtime-state allocation failed. */
+    SESSION_ERROR_MODULE_INITIALIZATION /**< Module initialization failed. */
 } SessionResult;
 
+/**
+ * @brief Prints a session error to standard error.
+ * @param result Session result to describe.
+ */
 void session_print_error(SessionResult result);
 
 /**
@@ -36,7 +43,7 @@ void session_print_error(SessionResult result);
 typedef struct {
     const GameModule *current_module; /**< Currently active game module. */
     void *current_state;              /**< Runtime state allocated for the active module. */
-    EngineContext *engine;
+    EngineContext *engine;            /**< Shared engine services used by the session. */
     bool is_running;                  /**< Whether the session is still running. */
 } GameSession;
 
@@ -44,6 +51,7 @@ typedef struct {
  * @brief Initializes a game session.
  *
  * @param session Pointer to the session to initialize.
+ * @param engine Shared engine services; the caller retains ownership.
  */
 void session_init(GameSession *session, EngineContext *engine);
 

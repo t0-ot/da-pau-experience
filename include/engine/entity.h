@@ -18,10 +18,10 @@
  */
 typedef struct {
     Point_list segments; /**< Positions and count of the entity's segments. */
-    int head;            /**< Index of the newest segment (head) */
-    int tail;            /**< Index of the oldest segment (tail) */
-    int capacity;        /**< Total allocated slots in segments.points (e.g. width * height) */
-    bool alive;          /**< Whether the entity is currently alive */
+    int head;            /**< Index of the newest segment (head). */
+    int tail;            /**< Index of the oldest segment (tail). */
+    int capacity;        /**< Number of allocated slots in segments.points. */
+    bool alive;          /**< Whether the entity is currently alive. */
 } Segmented_entity;
 
 /**
@@ -30,6 +30,10 @@ typedef struct {
  */
 void advance_entity_tail(Segmented_entity *entity);
 
+/**
+ * @brief Adds a segment to an entity's circular segment buffer.
+ * @param entity Entity whose segment count and head should advance.
+ */
 void grow_entity(Segmented_entity *entity);
 
 /**
@@ -61,6 +65,17 @@ int check_seg_entity_life(const Segmented_entity *entity, const Point *last_dir,
  */
 void reset_entity(Segmented_entity *entity, int seg_len, int x, int y);
 
-int segmented_collision_with_pointlist(const Segmented_entity *entity, const Point_list *objView2, int checkIndexObj2);
+/**
+ * @brief Tests one point-list entry against every segment of an entity.
+ * @param entity Entity whose segments are checked.
+ * @param objView2 Point list containing the point to test.
+ * @param checkIndexObj2 Index of the point in objView2.
+ * @return Nonzero if the point overlaps a segment; otherwise zero.
+ */
+int segmented_collision_with_pointlist(
+    const Segmented_entity *entity,
+    const Point_list *objView2,
+    int checkIndexObj2
+);
 
 #endif // ENTITY_H_INCLUDED

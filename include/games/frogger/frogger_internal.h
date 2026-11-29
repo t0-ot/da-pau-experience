@@ -15,94 +15,99 @@
 #define FROGGER_MAX_LANE_OBJECTS 4
 #define FROGGER_INPUT_BUFFER_SIZE 4
 
+/** @brief Terrain category used by generated street rows. */
 typedef enum {
-    LANE_SIDEWALK,
-    LANE_KALSADA,
-    LANE_BAHA
+    LANE_SIDEWALK, /**< Safe sidewalk row. */
+    LANE_KALSADA, /**< Road row containing vehicles. */
+    LANE_BAHA /**< Flooded row containing moving planks. */
 } LaneType;
 
+/** @brief Kind of moving object that can occupy a lane. */
 typedef enum {
-    OBJ_MOTOR,
-    OBJ_TRICYCLE,
-    OBJ_JEEPNEY,
-    OBJ_BUS,
-    OBJ_PLANK
+    OBJ_MOTOR, /**< Motorcycle obstacle. */
+    OBJ_TRICYCLE, /**< Tricycle obstacle. */
+    OBJ_JEEPNEY, /**< Jeepney obstacle. */
+    OBJ_BUS, /**< Bus obstacle. */
+    OBJ_PLANK /**< Rideable plank in a flooded lane. */
 } ObjectKind;
 
+/** @brief Reason the Frogger player lost a life. */
 typedef enum {
-    DEATH_NONE,
-    DEATH_NASAGASAAN,
-    DEATH_NALUNOD,
-    DEATH_NADAPA
+    DEATH_NONE, /**< No death is active. */
+    DEATH_NASAGASAAN, /**< Player collided with a road vehicle. */
+    DEATH_NALUNOD, /**< Player fell into water. */
+    DEATH_NADAPA /**< Player died for another gameplay reason. */
 } DeathReason;
 
+/** @brief Type of collectible pickup in a street row. */
 typedef enum {
-    PICKUP_NONE,
-    PICKUP_KWEKKWEK,
-    PICKUP_FISHBALL
+    PICKUP_NONE, /**< No pickup is present. */
+    PICKUP_KWEKKWEK, /**< Kwekkwek collectible. */
+    PICKUP_FISHBALL /**< Fishball collectible. */
 } PickupType;
 
+/** @brief Moving or rideable object within a street row. */
 typedef struct {
-    float x;
-    float width;
-    ObjectKind kind;
-    int color_idx;
+    float x; /**< Horizontal position in grid-cell units. */
+    float width; /**< Object width in grid-cell units. */
+    ObjectKind kind; /**< Object category. */
+    int color_idx; /**< Palette index used when drawing the object. */
 } LaneObject;
 
+/** @brief Generated terrain and objects for one world row. */
 typedef struct StreetRow {
-    int world_row;
-    LaneType type;
-    float speed;
-    bool blocked_cols[FROGGER_COLS];
-    PickupType pickup_type;
-    int pickup_col;
-    LaneObject objects[FROGGER_MAX_LANE_OBJECTS];
-    int object_count;
+    int world_row; /**< Absolute row index in the scrolling world. */
+    LaneType type; /**< Terrain category for this row. */
+    float speed; /**< Horizontal object speed in cells per second. */
+    bool blocked_cols[FROGGER_COLS]; /**< Columns blocked by fixed terrain. */
+    PickupType pickup_type; /**< Collectible type, if any. */
+    int pickup_col; /**< Pickup column, or an invalid index when absent. */
+    LaneObject objects[FROGGER_MAX_LANE_OBJECTS]; /**< Moving objects in the row. */
+    int object_count; /**< Number of active entries in objects. */
 } StreetRow;
 
+/** @brief Mutable runtime state for one Frogger session. */
 typedef struct frogger_runtime {
-    Point player;
-    float player_float_x;
-    Point input_buffer[FROGGER_INPUT_BUFFER_SIZE];
-    int buffered_amt;
+    Point player; /**< Player's current grid position. */
+    float player_float_x; /**< Interpolated horizontal position for drawing. */
+    Point input_buffer[FROGGER_INPUT_BUFFER_SIZE]; /**< Queued movement directions. */
+    int buffered_amt; /**< Number of directions currently queued. */
 
-    ResourceGroupHandle asset_group;
-    TextureHandle player_tex;
-    TextureHandle vehicle_tex;
-    bool has_player_sprite;
-    bool has_vehicle_sprite;
+    ResourceGroupHandle asset_group; /**< Group owning this session's textures. */
+    TextureHandle player_tex; /**< Player sprite texture. */
+    TextureHandle vehicle_tex; /**< Vehicle and plank spritesheet. */
+    bool has_player_sprite; /**< Whether the player texture loaded successfully. */
+    bool has_vehicle_sprite; /**< Whether the vehicle texture loaded successfully. */
 
-    animation_clip hop_clip;
-    animation_player hop_anim;
-    float hop_ease_timer;
-    float hop_ease_duration;
+    animation_clip hop_clip; /**< Player hopping animation definition. */
+    animation_player hop_anim; /**< Player hopping animation playback state. */
+    float hop_ease_timer; /**< Time elapsed in the current hop interpolation. */
+    float hop_ease_duration; /**< Duration of a hop interpolation in seconds. */
 
-    float camera_row;
-    float scroll_speed;
+    float camera_row; /**< Current camera offset in world rows. */
+    float scroll_speed; /**< Camera movement speed in rows per second. */
 
-    float kwekkwek_timer;
-    float fishball_timer;
-    float buff_cooldown_timer;
-    float buff_window_timer;
-    float buff_spawn_trigger;
-    bool buff_window_active;
+    float kwekkwek_timer; /**< Time until the next kwekkwek spawn. */
+    float fishball_timer; /**< Time until the next fishball spawn. */
+    float buff_cooldown_timer; /**< Time remaining before another buff can activate. */
+    float buff_window_timer; /**< Remaining duration of the active buff window. */
+    float buff_spawn_trigger; /**< Progress threshold for spawning a buff. */
+    bool buff_window_active; /**< Whether a buff window is currently active. */
 
-    PickupType active_pickup_type;
-    int active_pickup_row;
-    int active_pickup_col;
+    PickupType active_pickup_type; /**< Type of currently collected pickup. */
+    int active_pickup_row; /**< World row of the active pickup. */
+    int active_pickup_col; /**< Column of the active pickup. */
 
+    float popup_timer; /**< Remaining popup display time. */
+    const char *popup_text; /**< Text displayed by the current popup. */
 
+    int score; /**< Current session score. */
+    int current_hi_score; /**< Best score loaded or achieved so far. */
+    bool game_over; /**< Whether the session is in its game-over state. */
+    DeathReason death_reason; /**< Cause associated with the current death state. */
 
-    float popup_timer;
-    const char *popup_text;
-
-    int score;
-    int current_hi_score;
-    bool game_over;
-    DeathReason death_reason;
-
-    int highest_generated_row;
-    StreetRow rows[FROGGER_BUFFER_ROWS];
+    int highest_generated_row; /**< Highest world row generated so far. */
+    StreetRow rows[FROGGER_BUFFER_ROWS]; /**< Ring buffer of generated rows. */
 } frogger_runtime;
 
 #endif /* FROGGER_INTERNAL_H_INCLUDED */

@@ -29,11 +29,13 @@ int hiScoreCounter(int currentScore, int *highestScore);
  * Resets the snake to the center of the play area, clears its
  * movement direction, and spawns a new fruit.
  *
- * @param snake Pointer to the snake entity.
+ * @param snake1 Snake entity to reset.
  * @param fruit Pointer to the fruit position list.
  * @param lastDirInput Pointer to the snake's last movement direction.
  * @param play_width Width of the play area.
  * @param play_height Height of the play area.
+ * @param has_started Movement-state flag reset to false.
+ * @param pending_growth Pending growth counter reset to zero.
  */
 void handleDeath(Segmented_entity *snake1, Point_list *fruit, Point *lastDirInput, int play_width, int play_height, bool *has_started, int *pending_growth);
 
@@ -45,7 +47,7 @@ void handleDeath(Segmented_entity *snake1, Point_list *fruit, Point *lastDirInpu
  *
  * @param fruitView Fruit position list receiving the new position.
  * @param fruitNumber Index of the fruit to reposition.
- * @param snakeView Current positions of the snake's segments.
+ * @param snake Current snake entity used to avoid overlaps.
  * @param spawnWidth Width of the play area.
  * @param spawnHeight Height of the play area.
  */
@@ -59,6 +61,7 @@ void spawnFruit(Point_list fruitView, int fruitNumber, const Segmented_entity *s
  *
  * @param fruit Pointer to the fruit's gameplay data.
  * @param snake Pointer to the snake entity receiving the score.
+ * @param pending_growth Pending growth counter to increase.
  */
 void baseEat(void *fruit, Segmented_entity *snake, int *pending_growth);
 
@@ -74,6 +77,7 @@ void baseEat(void *fruit, Segmented_entity *snake, int *pending_growth);
  * @param collidedFruitNum Number identifying the collected fruit.
  * @param play_width Width of the play area.
  * @param play_height Height of the play area.
+ * @param pending_growth Pending growth counter passed to the fruit behavior.
  * @return true if fruit processing succeeds, otherwise false on allocation failure.
  */
 bool handleFruitCollision(fruitData *collidedFruitData, Segmented_entity *snakeInfo, int collidedFruitNum, int play_width, int play_height, int *pending_growth);

@@ -13,6 +13,12 @@
 #include "engine/assets/asset_manager.h"
 #include "engine/animation/animation.h"
 
+/**
+ * @brief Initializes Frogger resources and gameplay state.
+ * @param state Allocated Frogger runtime state.
+ * @param ctx Shared engine services.
+ * @return MODULE_INIT_SUCCESS after state setup, or a state-data error.
+ */
 static ModuleInitResult frogger_init(void *state, EngineContext *ctx) {
     frogger_runtime *runtime = state;
 
@@ -57,6 +63,14 @@ static ModuleInitResult frogger_init(void *state, EngineContext *ctx) {
     return MODULE_INIT_SUCCESS;
 }
 
+/**
+ * @brief Processes one Frogger update step.
+ * @param state Frogger runtime state.
+ * @param input Input snapshot for this frame.
+ * @param delta_time Elapsed frame time in seconds.
+ * @param ctx Shared engine services (unused by the update logic).
+ * @return Continue, finish, or quit action for the session.
+ */
 static ModuleActionResult frogger_update(
     void *state,
     const GameInput *input,
@@ -76,6 +90,11 @@ static ModuleActionResult frogger_update(
     return MODULE_ACTION_CONTINUE;
 }
 
+/**
+ * @brief Draws the active Frogger scene.
+ * @param state Frogger runtime state to render.
+ * @param ctx Shared engine services (unused by the renderer).
+ */
 static void frogger_draw(void *state, EngineContext *ctx) {
     (void)ctx;
     const frogger_runtime *runtime = state;
@@ -86,6 +105,11 @@ static void frogger_draw(void *state, EngineContext *ctx) {
     frogger_render_game(runtime);
 }
 
+/**
+ * @brief Releases resources owned by the Frogger runtime state.
+ * @param state Frogger runtime state being released.
+ * @param ctx Shared engine services used to destroy its resource group.
+ */
 static void frogger_cleanup(void *state, EngineContext *ctx) {
     frogger_runtime *runtime = state;
 
@@ -98,6 +122,7 @@ static void frogger_cleanup(void *state, EngineContext *ctx) {
     }
 }
 
+/** @brief Lifecycle callbacks and state size for the Frogger game. */
 const GameModule frogger_module = {
     .state_size = sizeof(frogger_runtime),
     .init = frogger_init,

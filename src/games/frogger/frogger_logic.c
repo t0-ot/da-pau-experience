@@ -11,6 +11,12 @@
 #include "games/frogger/frogger_internal.h"
 #include "engine/storage/highscore.h"
 
+/**
+ * @brief Gets a mutable row from the circular row buffer.
+ * @param runtime Frogger state containing the row buffer.
+ * @param world_row Absolute world row to look up.
+ * @return Pointer to the row slot corresponding to world_row.
+ */
 static StreetRow *get_mutable_row(frogger_runtime *runtime, int world_row) {
     int idx = world_row % FROGGER_BUFFER_ROWS;
     if (idx < 0)
@@ -18,6 +24,12 @@ static StreetRow *get_mutable_row(frogger_runtime *runtime, int world_row) {
     return &runtime->rows[idx];
 }
 
+/**
+ * @brief Returns the buffered row matching a world-space index.
+ * @param runtime Frogger state containing the row buffer.
+ * @param world_row Absolute world row to look up.
+ * @return The requested row, or NULL when it is not in the buffer.
+ */
 const StreetRow *frogger_get_row(const frogger_runtime *runtime, int world_row) {
     int idx = world_row % FROGGER_BUFFER_ROWS;
     if (idx < 0)
@@ -25,6 +37,11 @@ const StreetRow *frogger_get_row(const frogger_runtime *runtime, int world_row) 
     return &runtime->rows[idx];
 }
 
+/**
+ * @brief Reinitializes one row with generated terrain and lane objects.
+ * @param runtime Frogger state containing the row buffer.
+ * @param world_row Absolute world row being generated.
+ */
 static void generate_row(frogger_runtime *runtime, int world_row) {
     StreetRow *row = get_mutable_row(runtime, world_row);
     row->world_row = world_row;
@@ -145,6 +162,10 @@ static void generate_row(frogger_runtime *runtime, int world_row) {
     }
 }
 
+/**
+ * @brief Selects and places a guaranteed collectible ahead of the player.
+ * @param runtime Frogger state to update.
+ */
 static void spawn_guaranteed_buff(frogger_runtime *runtime) {
     int base_row = runtime->player.posY + 3 + (rand() % 4);
     if (base_row <= (int)runtime->camera_row + 2) {
@@ -181,6 +202,10 @@ static void spawn_guaranteed_buff(frogger_runtime *runtime) {
     runtime->active_pickup_col = col;
 }
 
+/**
+ * @brief Persists the current score when it exceeds the saved high score.
+ * @param runtime Frogger state containing score values.
+ */
 static void save_if_high_score(frogger_runtime *runtime) {
     if (runtime->score > runtime->current_hi_score) {
         runtime->current_hi_score = runtime->score;
@@ -188,6 +213,11 @@ static void save_if_high_score(frogger_runtime *runtime) {
     }
 }
 
+/**
+ * @brief Enters game-over state and saves the score.
+ * @param runtime Frogger state to update.
+ * @param reason Cause of the player's death.
+ */
 static void trigger_game_over(frogger_runtime *runtime, DeathReason reason) {
     runtime->game_over = true;
     runtime->death_reason = reason;
@@ -195,6 +225,10 @@ static void trigger_game_over(frogger_runtime *runtime, DeathReason reason) {
     save_if_high_score(runtime);
 }
 
+/**
+ * @brief Resets a Frogger session to its initial playable state.
+ * @param runtime Runtime state to initialize.
+ */
 void frogger_init_state(frogger_runtime *runtime) {
     runtime->player = (Point){ FROGGER_COLS / 2, 1 };
     runtime->player_float_x = (float)runtime->player.posX;
@@ -236,6 +270,12 @@ void frogger_init_state(frogger_runtime *runtime) {
     }
 }
 
+/**
+ * @brief Advances timers, input, scrolling, collisions, and score state.
+ * @param runtime Frogger state to update.
+ * @param input Input snapshot for the current frame.
+ * @param delta_time Elapsed frame time in seconds.
+ */
 void frogger_update_logic(
     frogger_runtime *runtime,
     const GameInput *input,

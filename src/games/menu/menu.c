@@ -61,6 +61,8 @@ static const MenuConfig MENU_REGISTRY[] = {
  * @brief Initializes the menu runtime state.
  *
  * @param state Pointer to allocated menu runtime memory.
+ * @param engine Shared engine services (unused by the menu).
+ * @return MODULE_INIT_SUCCESS when the menu state is initialized.
  */
 static ModuleInitResult menu_init(void *state, EngineContext *engine) {
     MenuRuntime *runtime = state;
@@ -85,6 +87,7 @@ static ModuleInitResult menu_init(void *state, EngineContext *engine) {
  * @param state Pointer to menu runtime state.
  * @param input Current frame's input snapshot.
  * @param delta_time Time elapsed since the previous frame.
+ * @param engine Shared engine services (unused by the menu).
  * @return MODULE_FINISHED when an option is selected; otherwise MODULE_CONTINUE.
  */
 static ModuleActionResult menu_update(
@@ -144,6 +147,7 @@ static ModuleActionResult menu_update(
  * @brief Draws the menu using Raylib.
  *
  * @param state Pointer to menu runtime state.
+ * @param engine Shared engine services (unused by menu drawing).
  */
 static void menu_draw(void *state, EngineContext *engine) {
     const MenuRuntime *runtime = state;
@@ -205,13 +209,7 @@ static void menu_draw(void *state, EngineContext *engine) {
     DrawText("Use UP/DOWN to navigate and ENTER to select", 40, screen_height - 50, 16, GRAY );
 }
 
-/**
- * @brief Cleans up resources owned by the menu.
- *
- * The session owns and frees the runtime state itself.
- *
- * @param state Pointer to menu runtime state.
- */
+/** @brief Returns the menu choice saved before the menu module finished. */
 menu_choice_type menu_get_exit_choice(const void *state) {
     if (state == NULL)
         return MENU_CHOICE_NONE;

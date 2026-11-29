@@ -26,19 +26,23 @@ typedef struct Enemy_list {
 } Enemy_list;
 
 
+/**
+ * @brief Resource handles owned by one Tron session.
+ */
 typedef struct {
-    ResourceGroupHandle assets;
+    ResourceGroupHandle assets; /**< Group owning the session textures. */
 
-    TextureHandle player_texture;
-    TextureHandle enemy_texture;
+    TextureHandle player_texture; /**< Player lightcycle texture. */
+    TextureHandle enemy_texture; /**< Enemy lightcycle texture. */
 } tron_resources;
+
 /**
  * @brief Stores the runtime state of a Tron game session.
  */
 typedef struct tron_runtime {
     Segmented_entity player; /**< Player's lightcycle and trail. */
     Segmented_entity enemy[3]; /**< Enemy lightcycles and their trails. */
-    tron_resources resources;
+    tron_resources resources; /**< Resource group and textures for this session. */
 
     Enemy_list view_enemies; /**< Enemy collection used by game logic. */
 
@@ -58,7 +62,7 @@ typedef struct tron_runtime {
     int buffered_dir_amt; /**< Whether a direction is currently queued. */
 
     int level_starting; /**< State indicating whether a level introduction is active. */
-    int attempt_number;
+    int attempt_number; /**< Number of attempts made in the current run. */
 } tron_runtime;
 
 /** @brief Initial horizontal positions of the three enemies. */

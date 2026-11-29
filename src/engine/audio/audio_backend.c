@@ -3,12 +3,14 @@
 
 #include <stdlib.h>
 
+/** @brief Raylib-backed streaming music resource. */
 struct MusicResource {
-    Music music_data;
+    Music music_data; /**< Raylib music stream handle. */
 };
 
+/** @brief Raylib-backed sound effect resource. */
 struct SoundResource {
-    Sound sound_data;
+    Sound sound_data; /**< Raylib sound handle. */
 };
 
 /* -------------------------------------------------- */

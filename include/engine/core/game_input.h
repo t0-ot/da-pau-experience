@@ -23,10 +23,10 @@ typedef struct {
     bool left_held;    /**< Whether the left direction is being held. */
     bool right_held;   /**< Whether the right direction is being held. */
 
-    bool up_pressed;
-    bool down_pressed;
-    bool left_pressed;
-    bool right_pressed;
+    bool up_pressed;    /**< Whether up was newly pressed this frame. */
+    bool down_pressed;  /**< Whether down was newly pressed this frame. */
+    bool left_pressed;  /**< Whether left was newly pressed this frame. */
+    bool right_pressed; /**< Whether right was newly pressed this frame. */
 
     bool confirm; /**< Whether the confirm key was pressed. */
     bool back;    /**< Whether the back key was pressed. */

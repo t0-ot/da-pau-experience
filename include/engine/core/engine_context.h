@@ -12,9 +12,9 @@ typedef struct ResourceGroupManager ResourceGroupManager;
  * by the application.
  */
 typedef struct EngineContext {
-    AssetManager *assets;
-    AudioManager *audio;
-    ResourceGroupManager *groups;
+    AssetManager *assets; /**< Shared texture asset manager. */
+    AudioManager *audio; /**< Shared audio manager. */
+    ResourceGroupManager *groups; /**< Shared resource-group manager. */
 } EngineContext;
 
 #endif // ENGINE_CONTEXT_H

@@ -13,24 +13,26 @@
 /* Internal structures                                */
 /* -------------------------------------------------- */
 
+/** @brief State and ownership metadata for one texture slot. */
 typedef struct {
-    uint32_t generation;
-    bool active;
+    uint32_t generation; /**< Handle generation for this slot. */
+    bool active; /**< Whether the slot currently owns a texture entry. */
 
-    char *path;
-    TextureResource *resource;
+    char *path; /**< Duplicated path used for per-group reuse. */
+    TextureResource *resource; /**< Backend texture, or NULL after load failure. */
 
-    ResourceGroupHandle owner;
-    AssetError load_error;
+    ResourceGroupHandle owner; /**< Group responsible for this texture's lifetime. */
+    AssetError load_error; /**< Error from the most recent load attempt. */
 } TextureSlot;
 
+/** @brief Texture slots and fallback texture managed by the asset subsystem. */
 struct AssetManager {
-    ResourceGroupManager *groups;
+    ResourceGroupManager *groups; /**< Manager that owns texture group lifetimes. */
 
-    TextureSlot *textures;
-    TextureResource *fallback_texture;
-    size_t texture_count;
-    size_t texture_capacity;
+    TextureSlot *textures; /**< Dynamically allocated texture slots. */
+    TextureResource *fallback_texture; /**< Texture used when a load failed. */
+    size_t texture_count; /**< Number of slots in use, including inactive slots. */
+    size_t texture_capacity; /**< Allocated number of texture slots. */
 };
 
 /* -------------------------------------------------- */

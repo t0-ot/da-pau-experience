@@ -15,30 +15,32 @@
 
 #define FRUIT_SPEED 0.12f
 
+/** @brief Texture handles owned by one Fruit Catcher session. */
 typedef struct {
-    ResourceGroupHandle assets;
+    ResourceGroupHandle assets; /**< Group owning this session's textures. */
 
-    TextureHandle fruit_texture;
-    TextureHandle bad_fruit_texture;
-    TextureHandle background_texture;
-    TextureHandle fruit_catcher_texture;
+    TextureHandle fruit_texture; /**< Regular fruit sprite. */
+    TextureHandle bad_fruit_texture; /**< Hazard fruit sprite. */
+    TextureHandle background_texture; /**< Playfield background. */
+    TextureHandle fruit_catcher_texture; /**< Player catcher sprite. */
 
 } fruit_catcher_textures;
 
+/** @brief Mutable gameplay and resource state for one Fruit Catcher session. */
 typedef struct{
-    fruit_catcher_textures textures;
-    Point_list fruits;
-    int score;
-    float fruit_timer;
-    float fruit_interval;
-    Point catcher;
-    Point lastDirInput;
-    float player_move_timer;
-    float player_move_interval;
+    fruit_catcher_textures textures; /**< Session-owned texture resources. */
+    Point_list fruits; /**< Active falling fruit positions. */
+    int score; /**< Current score. */
+    float fruit_timer; /**< Time accumulated toward the next fruit movement. */
+    float fruit_interval; /**< Time between fruit movement steps. */
+    Point catcher; /**< Player catcher position. */
+    Point lastDirInput; /**< Most recently applied movement direction. */
+    float player_move_timer; /**< Time accumulated toward player movement. */
+    float player_move_interval; /**< Time between player movement steps. */
 
-    bool bad_apple_active;
-    Point bad_apple;
-    float bad_apple_timer;
+    bool bad_apple_active; /**< Whether the hazard is currently falling. */
+    Point bad_apple; /**< Current hazard position. */
+    float bad_apple_timer; /**< Time remaining before the next hazard appears. */
 } catcher_runtime;
 
 static int clamp_int(int val, int min_val, int max_val) {
