@@ -109,7 +109,7 @@ ModuleActionResult session_run(GameSession *session) {
         }
 
         float delta_time = renderer_get_delta_time();
-
+        if (delta_time > 0.05f) delta_time = 0.05f;
         /* Update engine audio streaming. */
         audio_manager_update(session->engine->audio);
 
