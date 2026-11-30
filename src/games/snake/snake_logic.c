@@ -15,8 +15,8 @@ void handleDeath(Segmented_entity *snake1, Point_list *fruit, Point *lastDirInpu
 
 void spawnFruit(Point_list fruitView, int fruitNumber, const Segmented_entity *snake, int spawnWidth, int spawnHeight) {
     do {
-        fruitView.points[fruitNumber].posX = (rand() % (spawnWidth - 2)) + 1;
-        fruitView.points[fruitNumber].posY = (rand() % (spawnHeight - 2)) + 1;
+        fruitView.points[fruitNumber].posX = (rand() % spawnWidth);
+        fruitView.points[fruitNumber].posY = (rand() % spawnHeight);
     } while (segmented_collision_with_pointlist(snake, &fruitView, fruitNumber) || collisionCheckOne(&fruitView, &fruitView, 0, fruitNumber));
 }
 
