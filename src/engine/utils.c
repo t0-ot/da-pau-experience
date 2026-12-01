@@ -18,7 +18,7 @@ bool objectPointResize(Point_list *data) {
     if (data == NULL)
         return false;
 
-    if (data->amt <= 0) {
+    if (data->amt == 0) {
         free(data->points);
         data->points = NULL;
         return true;

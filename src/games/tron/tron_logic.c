@@ -242,7 +242,7 @@ void enemy_lightcycle_ai(
         return;
     }
 
-    if (view_enemies->enemy_amt <= 0 || view_enemies->enemy == NULL) {
+    if (view_enemies->enemy_amt == 0 || view_enemies->enemy == NULL) {
         return;
     }
 

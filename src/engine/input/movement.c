@@ -64,7 +64,7 @@ void latch_movement_no_reversal(const Point *target, Point *buffer, const GameIn
 }
 
 bool consume_buffer_input(Point *target, Point *buffer, uint8_t *buffer_amt) {
-    if (*buffer_amt <= 0)
+    if (*buffer_amt == 0)
         return false;
 
     *target = *buffer;

@@ -10,10 +10,10 @@ void grow_entity(Segmented_entity *entity) {
     if (entity == NULL)
         return;
 
-    if (entity->segments.points == NULL || entity->capacity <= 0)
+    if (entity->segments.points == NULL || entity->capacity == 0)
         return;
 
-    if (entity->segments.amt < 0 || entity->segments.amt >= entity->capacity)
+    if (entity->segments.amt >= entity->capacity)
         return;
 
     entity->segments.amt++;

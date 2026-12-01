@@ -57,7 +57,7 @@ static int clamp_int(int val, int min_val, int max_val) {
 }
 
 static bool spawn_catcher_fruit(Point_list *fruits, int fruitNumber, int play_width, float startY) {
-    if (!fruits || !fruits->points || fruits->amt <= 0) {
+    if (!fruits || !fruits->points || fruits->amt == 0) {
         return false;
     }
     if (fruitNumber < 0 || fruitNumber >= fruits->amt) {
