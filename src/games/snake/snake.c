@@ -88,7 +88,7 @@ static ModuleActionResult snake_update(void *state, const GameInput *input, floa
     if (input->back)
         return MODULE_ACTION_FINISHED;
 
-    latch_movement_no_reversal(&runtime->last_dir_input, runtime->buffered_dir, input, &runtime->buffered_dir_amt, 5);
+    latch_movement_no_reversal(&runtime->last_dir_input, runtime->buffered_dir, input, &runtime->buffered_dir_amt, MAX_INPUT_BUFFER);
     if (!runtime->is_moving) {
         if ( !has_directional_input(input) && runtime->buffered_dir_amt == 0) {
             return MODULE_ACTION_CONTINUE;
