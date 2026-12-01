@@ -132,7 +132,7 @@ AnimationResult animation_player_update(animation_player *player, const float de
     if (!player->is_playing || player->is_finished)
         return ANIM_SUCCESSFUL_UPDATE;
 
-    if (player->clip->frame_count <= 0 ||
+    if (player->clip->frame_count == 0 ||
         player->clip->frame_duration <= 0.0f)
         return ANIM_INVALID_ARGUMENTS;
 
