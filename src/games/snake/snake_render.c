@@ -69,7 +69,7 @@ void snake_render_game(snake_runtime *snake_data, const EngineContext *engine) {
         Color msg_color = RED;
         if (snake_data->has_won) {
             const char *msg1 = "CONGRATULATIONS YOU'VE WON!";
-            Color msg_color = GREEN;
+            msg_color = GREEN;
         }
         const char *msg2 = "PRESS ENTER / SPACE TO GO AGAIN";
         int w1 = MeasureText(msg1, 36);
