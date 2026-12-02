@@ -7,6 +7,7 @@
 #define TRON_RENDER_H
 
 #include "engine/entity.h"
+typedef struct tron_runtime tron_runtime;
 
 /**
  * @brief Draws the Tron game scene.
@@ -27,16 +28,6 @@
  */
 void tron_render_game(
     const AssetManager *manager,
-    TextureHandle cycle_texture,
-    TextureHandle enemy_cycle_texture,
-    const Segmented_entity *player,
-    const Point *last_dir_input,
-    const Segmented_entity enemies[],
-    int enemy_count,
-    int level,
-    int level_starting,
-    int turbo,
-    int attempt_no
-);
+    tron_runtime *runtime);
 
 #endif // TRON_RENDER_H

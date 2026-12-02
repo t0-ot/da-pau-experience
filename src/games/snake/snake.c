@@ -15,6 +15,18 @@
 #define SNAKE_HEIGHT 20
 #define SNAKE_MOVE_INTERVAL 0.12f
 
+static animation_clip fruit_clip;
+static bool fruit_clip_ready = false;
+
+static const defaultFruit BASE_FRUIT = {
+    .scoreAmt = 1
+};
+
+static const FruitSpec BASE_FRUIT_SPEC = {
+    .fruitType = &BASE_FRUIT,
+    .onEat = baseEat
+};
+
 static ModuleInitResult snake_init(void *state, EngineContext *engine) {
     snake_runtime *runtime = state;
 
@@ -28,8 +40,13 @@ static ModuleInitResult snake_init(void *state, EngineContext *engine) {
     runtime->resources.fruit_eat = fruit_nom.handle;
     runtime->resources.fruit_texture = fruit.handle;
 
-    animation_clip_init(&runtime->fruit_clip, 0, 0, 7, 7, 1, 448, 448, 0.15f, ANIMATION_PLAY_ONCE);
-    animation_player_init(&runtime->fruit_player, &runtime->fruit_clip);
+    if (!fruit_clip_ready) {
+        if (animation_clip_init(&fruit_clip, 0, 0, 7, 7, 1, 448, 448, 0.15f, ANIMATION_PLAY_ONCE) != ANIM_CLIP_SUCCESSFUL_INIT)
+            return MODULE_INIT_ERROR_INITIALIZATION;
+        fruit_clip_ready = true;
+    }
+
+    animation_player_init(&runtime->fruit_player, &fruit_clip);
 
     runtime->play_width = SNAKE_WIDTH;
     runtime->play_height = SNAKE_HEIGHT;
@@ -61,13 +78,11 @@ static ModuleInitResult snake_init(void *state, EngineContext *engine) {
 
     runtime->snake.alive = true;
 
-    runtime->last_dir_input = (Point){1, 0};
+    runtime->last_dir_input = DIR_RIGHT;
     runtime->is_moving = false;
     runtime->pending_growth = 0;
 
-    runtime->baseFruit.scoreAmt = 1;
-    runtime->normalFruitSet.fruitType = &runtime->baseFruit;
-    runtime->normalFruitSet.onEat = baseEat;
+    runtime->normalFruitSet.spec = &BASE_FRUIT_SPEC;
 
     spawnFruit(runtime->normalFruitSet.pointList, 0, &runtime->snake, runtime->play_width, runtime->play_height);
 
@@ -90,17 +105,19 @@ static ModuleActionResult snake_update(void *state, const GameInput *input, floa
 
     if (runtime->has_won) {
         if (input->confirm) {
-            handleDeath(&runtime->snake, &runtime->normalFruitSet.pointList, &runtime->last_dir_input, runtime->play_width, runtime->play_height, &runtime->is_moving, &runtime->pending_growth);
+            handleDeath(runtime);
+            runtime->has_won = false;
             runtime->move_timer = 0.0f;
         }
         return MODULE_ACTION_CONTINUE;
     }
     if (runtime->game_over) {
         if (input->confirm) {
-            handleDeath(&runtime->snake, &runtime->normalFruitSet.pointList, &runtime->last_dir_input, runtime->play_width, runtime->play_height, &runtime->is_moving, &runtime->pending_growth);
+            handleDeath(runtime);
             runtime->game_over = false;
             runtime->move_timer = 0.0f;
         }
+        return MODULE_ACTION_CONTINUE;
     }
 
     latch_movement_no_reversal(&runtime->last_dir_input, runtime->buffered_dir, input, &runtime->buffered_dir_amt, MAX_INPUT_BUFFER);
@@ -133,7 +150,7 @@ static ModuleActionResult snake_update(void *state, const GameInput *input, floa
 
         consume_buffer_input(&runtime->last_dir_input, runtime->buffered_dir, &runtime->buffered_dir_amt);
 
-        if (!move_entity_segments(&runtime->snake, &runtime->last_dir_input, runtime->play_width, runtime->play_height)) {
+        if (!move_entity_segments(&runtime->snake, grid_dir_to_point(runtime->last_dir_input), runtime->play_width, runtime->play_height)) {
             runtime->snake.alive = false;
         }
         if (runtime->snake.alive) {
@@ -151,7 +168,7 @@ static ModuleActionResult snake_update(void *state, const GameInput *input, floa
                 audio_manager_play_sound(engine->audio, runtime->resources.fruit_eat);
             }
 
-            runtime->snake.alive = check_seg_entity_life(&runtime->snake, &runtime->last_dir_input, runtime->play_width, runtime->play_height);
+            runtime->snake.alive = check_seg_entity_life(&runtime->snake, grid_dir_to_point(runtime->last_dir_input), runtime->play_width, runtime->play_height);
 
             if (runtime->snake.alive && runtime->snake.segments.amt >= runtime->snake.capacity) {
                 runtime->has_won = true;

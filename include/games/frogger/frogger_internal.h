@@ -83,51 +83,39 @@ typedef struct StreetRow {
 /** @brief Mutable runtime state for one Frogger session. */
 
 typedef struct frogger_runtime {
+    animation_player hop_anim; /**< Player hopping animation playback state. */
     Point player; /**< Player's current grid position. */
     float player_float_x; /**< Interpolated horizontal position for drawing. */
-    Point input_buffer[FROGGER_INPUT_BUFFER_SIZE]; /**< Queued movement directions. */
-
-    ResourceGroupHandle asset_group; /**< Group owning this session's textures. */
-    TextureHandle player_tex; /**< Player sprite texture. */
-    TextureHandle vehicle_tex; /**< Vehicle and plank spritesheet. */
-
-    /* Small fields occupying otherwise unused alignment space. */
-    uint8_t buffered_amt; /**< Number of directions currently queued. */
-    bool has_player_sprite; /**< Whether the player texture loaded successfully. */
-    bool has_vehicle_sprite; /**< Whether the vehicle texture loaded successfully. */
-    bool buff_window_active; /**< Whether a buff window is currently active. */
-
-    animation_clip hop_clip; /**< Player hopping animation definition. */
-    animation_player hop_anim; /**< Player hopping animation playback state. */
     float hop_ease_timer; /**< Time elapsed in the current hop interpolation. */
     float hop_ease_duration; /**< Duration of a hop interpolation in seconds. */
-
     float camera_row; /**< Current camera offset in world rows. */
     float scroll_speed; /**< Camera movement speed in rows per second. */
-
     float kwekkwek_timer; /**< Time until the next kwekkwek spawn. */
     float fishball_timer; /**< Time until the next fishball spawn. */
     float buff_cooldown_timer; /**< Time remaining before another buff can activate. */
     float buff_window_timer; /**< Remaining duration of the active buff window. */
     float buff_spawn_trigger; /**< Progress threshold for spawning a buff. */
 
-    int active_pickup_row; /**< World row of the active pickup. */
-    int active_pickup_col; /**< Column of the active pickup. */
+    ResourceGroupHandle asset_group; /**< Group owning this session's textures. */
+    TextureHandle player_tex; /**< Player sprite texture. */
+    TextureHandle vehicle_tex; /**< Vehicle and plank spritesheet. */
+    const char *popup_text; /**< Text displayed by the current popup. */
     float popup_timer; /**< Remaining popup display time. */
-
+    int highest_generated_row; /**< Highest world row generated so far. */
     int score; /**< Current session score. */
     int current_hi_score; /**< Best score loaded or achieved so far. */
-    int highest_generated_row; /**< Highest world row generated so far. */
-
-    /* Additional small fields grouped before the pointer. */
-    bool game_over; /**< Whether the session is in its game-over state. */
+    int16_t active_pickup_row; /**< World row of the active pickup. */
+    int16_t active_pickup_col; /**< Column of the active pickup. */
+    GridDirection input_buffer[FROGGER_INPUT_BUFFER_SIZE]; /**< Queued movement directions. */
+    uint8_t buffered_amt; /**< Number of directions currently queued. */
     PickupType active_pickup_type; /**< Type of currently collected pickup. */
     DeathReason death_reason; /**< Cause associated with the current death state. */
-
-    const char *popup_text; /**< Text displayed by the current popup. */
+    bool game_over; /**< Whether the session is in its game-over state. */
+    bool buff_window_active; /**< Whether a buff window is currently active. */
+    bool has_player_sprite; /**< Whether the player texture loaded successfully. */
+    bool has_vehicle_sprite; /**< Whether the vehicle texture loaded successfully. */
 
     StreetRow rows[FROGGER_BUFFER_ROWS]; /**< Ring buffer of generated rows. */
-
 } frogger_runtime;
 
 

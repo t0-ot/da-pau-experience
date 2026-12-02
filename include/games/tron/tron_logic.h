@@ -39,13 +39,7 @@ void enemy_lightcycle_ai(
  * @param play_width Width of the playable area in grid cells.
  * @param play_height Height of the playable area in grid cells.
  */
-void update_tron_player(
-    tron_runtime *runtime,
-    int dx,
-    int dy,
-    int play_width,
-    int play_height
-);
+void update_tron_player(tron_runtime *runtime);
 
 /**
  * @brief Advances the game to the next level.

@@ -4,13 +4,13 @@
 #include "engine/storage/highscore.h"
 #include "games/snake/snake_logic.h"
 
-void handleDeath(Segmented_entity *snake1, Point_list *fruit, Point *lastDirInput, int play_width, int play_height, bool *has_started, int *pending_growth) {
-    reset_entity(snake1, 2, play_width/2, play_height/2);
-    lastDirInput[0] = (Point){1, 0};
-    *has_started = false;
-    fruit->amt = 1;
-    *pending_growth = 0;
-    spawnFruit(*fruit,  0, snake1, play_width, play_height);
+void handleDeath(snake_runtime *runtime) {
+    reset_entity(&runtime->snake, 2, runtime->play_width/2, runtime->play_height/2);
+    runtime->last_dir_input = DIR_RIGHT;
+    runtime->is_moving = false;
+    runtime->normalFruitSet.pointList.amt = 1;
+    runtime->pending_growth = 0;
+    spawnFruit(runtime->normalFruitSet.pointList,  0, &runtime->snake, runtime->play_width, runtime->play_height);
 }
 
 void spawnFruit(Point_list fruitView, int fruitNumber, const Segmented_entity *snake, int spawnWidth, int spawnHeight) {
@@ -20,8 +20,14 @@ void spawnFruit(Point_list fruitView, int fruitNumber, const Segmented_entity *s
     } while (segmented_collision_with_pointlist(snake, &fruitView, fruitNumber) || collisionCheckOne(&fruitView, &fruitView, 0, fruitNumber));
 }
 
-void baseEat(void *fruit, Segmented_entity *snake, int *pending_growth) {
-    *pending_growth += ((defaultFruit *)((fruitData *)fruit)->fruitType)->scoreAmt;
+void baseEat(const void *fruit, Segmented_entity *snake, int *pending_growth) {
+    (void)snake;
+
+    if (fruit == NULL || pending_growth == NULL)
+        return;
+
+    const defaultFruit *data = fruit;
+    *pending_growth += data->scoreAmt;
 }
 
 static bool shrinkFruitList(fruitData *targetFruitData, uint16_t newAmt) {
@@ -62,7 +68,9 @@ static bool handleMilestoneFruit(fruitData *fruitAwardTarget, const Segmented_en
 }
 
 bool handleFruitCollision(fruitData *collidedFruitData, Segmented_entity *snakeInfo, int collidedFruitNum, int play_width, int play_height, int *pending_growth) {
-    collidedFruitData->onEat(collidedFruitData, snakeInfo, pending_growth);
+    if (collidedFruitData->spec && collidedFruitData->spec->onEat) {
+        collidedFruitData->spec->onEat(collidedFruitData->spec->fruitType, snakeInfo, pending_growth);
+    }
 
     int board_capacity = play_width * play_height;
     int future_segments = snakeInfo->segments.amt + *pending_growth;

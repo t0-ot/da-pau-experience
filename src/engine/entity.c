@@ -19,10 +19,10 @@ void grow_entity(Segmented_entity *entity) {
     entity->segments.amt++;
 }
 
-int move_entity_segments(Segmented_entity *entity, const Point *last_dir, int play_width, int play_height) {
+int move_entity_segments(Segmented_entity *entity, const Point last_dir, int play_width, int play_height) {
     // 1. Read the current nose (before moving)
-    int next_x = entity->segments.points[entity->head].posX + last_dir->posX;
-    int next_y = entity->segments.points[entity->head].posY + last_dir->posY;
+    int next_x = entity->segments.points[entity->head].posX + last_dir.posX;
+    int next_y = entity->segments.points[entity->head].posY + last_dir.posY;
 
     if (next_x >= 0 && next_x < play_width &&
         next_y >= 0 && next_y < play_height) {
@@ -49,8 +49,8 @@ static int segmented_self_collision_check(const Segmented_entity *entity) {
     return 0;
 }
 
-int check_seg_entity_life(const Segmented_entity *entity, const Point *last_dir, int play_width, int play_height) {
-    if (last_dir->posX == 0 && last_dir->posY == 0)
+int check_seg_entity_life(const Segmented_entity *entity, const Point last_dir, int play_width, int play_height) {
+    if (last_dir.posX == 0 && last_dir.posY == 0)
         return 1;
 
     if (entity->segments.points[entity->head].posX < 0 ||

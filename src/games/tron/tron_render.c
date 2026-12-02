@@ -8,6 +8,7 @@
 #include "games/tron/tron_render.h"
 #include "games/tron/tron_internal.h"
 #include "games/tron/tron_logic.h"
+#include "engine/input/movement.h"
 
 #define TRON_CELL_SIZE 20
 #define TRON_TRAIL_THICKNESS 8
@@ -53,7 +54,7 @@ static Point get_cycle_direction(
 static void draw_cycle(
     const AssetManager *manager,
     const Segmented_entity *cycle,
-    const Point *facing_direction,
+    const Point facing_direction,
     Color color,
     TextureHandle cycle_texture,
     Vector2 cycle_origin,
@@ -64,8 +65,8 @@ static void draw_cycle(
     if (!cycle->alive || cycle->segments.points == NULL)
         return;
 
-    int dx = facing_direction->posX;
-    int dy = facing_direction->posY;
+    int dx = facing_direction.posX;
+    int dy = facing_direction.posY;
 
     const int center =
         (TRON_CELL_SIZE - TRON_TRAIL_THICKNESS) / 2;
@@ -175,16 +176,7 @@ static void draw_cycle(
 
 void tron_render_game(
     const AssetManager *manager,
-    TextureHandle cycle_texture,
-    TextureHandle enemy_cycle_texture,
-    const Segmented_entity *player,
-    const Point *last_dir_input,
-    const Segmented_entity enemies[],
-    int enemy_count,
-    int level,
-    int level_starting,
-    int turbo,
-    int attempt_no
+    tron_runtime *runtime
 ) {
     int board_width = TRON_WIDTH * TRON_CELL_SIZE;
     int board_height = TRON_HEIGHT * TRON_CELL_SIZE;
@@ -194,14 +186,11 @@ void tron_render_game(
 
     DrawText("DA PAU TRON", 45, 60, 30, SKYBLUE);
 
-    DrawText(
-        TextFormat("LEVEL: %d - %s", level, get_level_name(level)),
-        45, 90, 20, GOLD
-    );
+    DrawText(TextFormat("LEVEL: %d - %s", runtime->level, get_level_name(runtime->level)), 45, 90, 20, GOLD);
 
     DrawText(
-        turbo ? "TURBO: ON" : "TURBO: OFF",
-        45, 120, 18, turbo ? GREEN : GRAY
+        runtime->toggle_turbo ? "TURBO: ON" : "TURBO: OFF",
+        45, 120, 18, runtime->toggle_turbo ? GREEN : GRAY
     );
 
     DrawRectangle(
@@ -230,7 +219,7 @@ void tron_render_game(
     };
 
     /* 1. Draw enemies first. */
-    int visible_enemies = enemy_count;
+    int visible_enemies = runtime->view_enemies.enemy_amt;
 
     if (visible_enemies > TRON_MAX_ENEMIES)
         visible_enemies = TRON_MAX_ENEMIES;
@@ -239,14 +228,14 @@ void tron_render_game(
         Point default_direction = {0, -1};
 
         Point enemy_direction =
-            get_cycle_direction(&enemies[i], &default_direction);
+            get_cycle_direction(&runtime->view_enemies.enemy[i], &default_direction);
 
         draw_cycle(
             manager,
-            &enemies[i],
-            &enemy_direction,
+            &runtime->view_enemies.enemy[i],
+            enemy_direction,
             ENEMY_COLORS[i],
-            enemy_cycle_texture,
+            runtime->resources.enemy_texture,
             cycle_origin,
             source_texture,
             offset_x,
@@ -257,18 +246,18 @@ void tron_render_game(
     /* 2. Draw player on top. */
     draw_cycle(
         manager,
-        player,
-        last_dir_input,
+        &runtime->player,
+        grid_dir_to_point(runtime->last_dir_input),
         SKYBLUE,
-        cycle_texture,
+        runtime->resources.player_texture,
         cycle_origin,
         source_texture,
         offset_x,
         offset_y
     );
 
-    if (level_starting) {
-        const char *intro = get_level_name(level);
+    if (runtime->level_starting) {
+        const char *intro = get_level_name(runtime->level);
         int width = MeasureText(intro, 40);
 
         DrawText(
@@ -281,7 +270,7 @@ void tron_render_game(
     }
 
     DrawText(
-        TextFormat("Attempt No: %d", attempt_no),
+        TextFormat("Attempt No: %d", runtime->attempt_number),
         45, 200, 20, WHITE
     );
 

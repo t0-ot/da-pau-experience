@@ -37,7 +37,7 @@ int hiScoreCounter(int currentScore, int *highestScore);
  * @param has_started Movement-state flag reset to false.
  * @param pending_growth Pending growth counter reset to zero.
  */
-void handleDeath(Segmented_entity *snake1, Point_list *fruit, Point *lastDirInput, int play_width, int play_height, bool *has_started, int *pending_growth);
+void handleDeath(snake_runtime *runtime);
 
 /**
  * @brief Generates a fruit position that does not overlap the snake.
@@ -63,7 +63,7 @@ void spawnFruit(Point_list fruitView, int fruitNumber, const Segmented_entity *s
  * @param snake Pointer to the snake entity receiving the score.
  * @param pending_growth Pending growth counter to increase.
  */
-void baseEat(void *fruit, Segmented_entity *snake, int *pending_growth);
+void baseEat(const void *fruit, Segmented_entity *snake, int *pending_growth);
 
 /**
  * @brief Handles the snake's collision with a fruit.

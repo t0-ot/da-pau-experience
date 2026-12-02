@@ -330,15 +330,15 @@ void frogger_update_logic(
 
     /* 2. Consume buffered input when ready */
     if (runtime->hop_ease_timer <= 0.0f) {
-        Point direction;
+        GridDirection direction;
 
         if (consume_buffer_input(
                 &direction,
                 runtime->input_buffer,
                 &runtime->buffered_amt)) {
 
-            int target_col = runtime->player.posX + direction.posX;
-            int target_row = runtime->player.posY - direction.posY;
+            int target_col = runtime->player.posX + grid_dir_to_point(direction).posX;
+            int target_row = runtime->player.posY - grid_dir_to_point(direction).posY;
 
             if (target_col >= 0 && target_col < FROGGER_COLS &&
                 target_row >= 0) {

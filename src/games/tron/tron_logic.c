@@ -521,8 +521,7 @@ static void handle_player_death(tron_runtime *runtime, int play_width) {
         start_level_intro(runtime);
 
         runtime->toggle_turbo = 0;
-        runtime->last_dir_input.posX = 0;
-        runtime->last_dir_input.posY = -1;
+        runtime->last_dir_input = DIR_UP;
         reset_entity(&runtime->player, 1, play_width / 2, 25);
 
         for (int i = 0; i < runtime->view_enemies.enemy_amt; i++) {
@@ -532,23 +531,11 @@ static void handle_player_death(tron_runtime *runtime, int play_width) {
         runtime->view_enemies.enemy_amt = 1;
 }
 
-void update_tron_player(
-    tron_runtime *runtime,
-    int dx,
-    int dy,
-    int play_width,
-    int play_height
-) {
-    if ((dx != 0 || dy != 0) &&
-        !(dx == -runtime->last_dir_input.posX &&
-          dy == -runtime->last_dir_input.posY)) {
-        runtime->last_dir_input.posX = dx;
-        runtime->last_dir_input.posY = dy;
-    }
+void update_tron_player(tron_runtime *runtime) {
 
-    move_entity_segments(&runtime->player, &runtime->last_dir_input, play_width, play_height);
+    move_entity_segments(&runtime->player, grid_dir_to_point(runtime->last_dir_input), TRON_WIDTH, TRON_HEIGHT);
     grow_entity(&runtime->player);
-    runtime->player.alive = check_seg_entity_life(&runtime->player, &runtime->last_dir_input, play_width, play_height);
+    runtime->player.alive = check_seg_entity_life(&runtime->player, grid_dir_to_point(runtime->last_dir_input), TRON_WIDTH, TRON_HEIGHT);
 
     for (int j = 0; j < runtime->view_enemies.enemy_amt; j++) {
         //TODO FIX ENEMY COLLISION CHECK WITH PROPER RING BUFFER COLLISION CHECK
@@ -559,7 +546,7 @@ void update_tron_player(
     }
 
     if (!runtime->player.alive) {
-        handle_player_death(runtime, play_width);
+        handle_player_death(runtime, TRON_WIDTH);
         runtime->attempt_number++;
     }
 }
@@ -568,8 +555,7 @@ void advance_tron_level(tron_runtime *runtime, int play_width) {
     runtime->view_enemies.enemy_amt = (runtime->level % 3) +1;
     runtime->level++;
     start_level_intro(runtime);
-    runtime->last_dir_input.posX = 0;
-    runtime->last_dir_input.posY = -1;
+    runtime->last_dir_input = DIR_UP;
     reset_entity(&runtime->player, 1, play_width / 2, 25);
     for (int j = 0; j < runtime->view_enemies.enemy_amt; j++) {
         reset_entity(&runtime->view_enemies.enemy[j], 1, enemy_start_x[j], enemy_start_y[j]);

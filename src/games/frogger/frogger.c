@@ -13,6 +13,9 @@
 #include "engine/assets/asset_manager.h"
 #include "engine/animation/animation.h"
 
+static animation_clip hop_clip;
+static bool hop_clip_ready = false;
+
 /**
  * @brief Initializes Frogger resources and gameplay state.
  * @param state Allocated Frogger runtime state.
@@ -56,8 +59,12 @@ static ModuleInitResult frogger_init(void *state, EngineContext *ctx) {
     }
 
     //initialize frog hopping animation
-    animation_clip_init(&runtime->hop_clip, 0, 0, 2, 2, 1, 32, 32, 0.22f, ANIMATION_LOOP);
-    animation_player_init(&runtime->hop_anim, &runtime->hop_clip);
+    if (!hop_clip_ready) {
+        if (animation_clip_init(&hop_clip, 0, 0, 2, 2, 1, 32, 32, 0.22f, ANIMATION_LOOP) != ANIM_CLIP_SUCCESSFUL_INIT)
+            return MODULE_INIT_ERROR_INITIALIZATION;
+        hop_clip_ready = true;
+    }
+    animation_player_init(&runtime->hop_anim, &hop_clip);
 
     frogger_init_state(runtime);
     return MODULE_INIT_SUCCESS;

@@ -12,6 +12,7 @@
 #include "engine/resources/resource_group_manager.h"
 #include "engine/assets/asset_manager.h"
 #include "engine/audio/audio_manager.h"
+#include "engine/input/movement.h"
 
 /** @brief Width of the Tron play area in grid cells. */
 #define TRON_WIDTH 30
@@ -51,14 +52,14 @@ typedef struct tron_runtime {
 
     Enemy_list view_enemies; /**< Enemy collection used by game logic. */
 
-    Point last_dir_input; /**< Player's most recent movement direction. */
+    GridDirection last_dir_input; /**< Player's most recent movement direction. */
 
     bool toggle_turbo; /**< Whether turbo movement is enabled. */
     bool level_starting; /**< State indicating whether a level introduction is active. */
 
     uint8_t enemy_distracted; /**< Remaining duration of enemy distraction. */
     uint8_t buffered_dir_amt; /**< Whether a direction is currently queued. */
-
+    GridDirection buffered_dir[MAX_INPUT_BUFFER]; /**< Direction queued for the next player movement. */
     int level; /**< Current level number. */
     int attempt_number; /**< Number of attempts made in the current run. */
 
@@ -68,8 +69,6 @@ typedef struct tron_runtime {
     float move_timer; /**< Accumulated time since the previous movement. */
     float move_interval; /**< Time required between player movements. */
     float intro_timer; /**< Remaining duration of the level introduction. */
-
-    Point buffered_dir[MAX_INPUT_BUFFER]; /**< Direction queued for the next player movement. */
 } tron_runtime;
 
 /** @brief Initial horizontal positions of the three enemies. */

@@ -45,7 +45,7 @@ void grow_entity(Segmented_entity *entity);
  * @param play_height Height of the playable area.
  * @return 1 if movement succeeds, otherwise 0.
  */
-int move_entity_segments(Segmented_entity *entity, const Point *last_dir, int play_width, int play_height);
+int move_entity_segments(Segmented_entity *entity, const Point last_dir, int play_width, int play_height);
 
 /**
  * @brief Checks whether an entity is still alive.
@@ -55,7 +55,7 @@ int move_entity_segments(Segmented_entity *entity, const Point *last_dir, int pl
  * @param play_height Height of the playable area.
  * @return 1 if alive, otherwise 0.
  */
-int check_seg_entity_life(const Segmented_entity *entity, const Point *last_dir, int play_width, int play_height);
+int check_seg_entity_life(const Segmented_entity *entity, const Point last_dir, int play_width, int play_height);
 
 /**
  * @brief Resets an entity to a starting position and length.

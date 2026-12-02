@@ -56,11 +56,11 @@ static ModuleInitResult tron_init(void *state, EngineContext *engine) {
         };
     }
 
-    runtime->last_dir_input = (Point){0, -1};
+    runtime->last_dir_input = DIR_UP;
 
     // Direction buffer initialization
     for (int i = 0; i < MAX_INPUT_BUFFER; i++)
-        runtime->buffered_dir[i] = (Point){0, 0};
+        runtime->buffered_dir[i] = DIR_NONE;
     runtime->buffered_dir_amt = 0;
 
     runtime->toggle_turbo = 0;
@@ -115,13 +115,7 @@ static ModuleActionResult tron_update(
         runtime->move_timer -= runtime->move_interval;
 
         consume_buffer_input(&runtime->last_dir_input, runtime->buffered_dir, &runtime->buffered_dir_amt);
-        update_tron_player(
-            runtime,
-            runtime->last_dir_input.posX,
-            runtime->last_dir_input.posY,
-            TRON_WIDTH,
-            TRON_HEIGHT
-        );
+        update_tron_player(runtime);
     }
     if (runtime->enemy_move_timer >= runtime->enemy_move_interval) {
         runtime->enemy_move_timer -= runtime->enemy_move_interval;
@@ -144,19 +138,7 @@ static void tron_draw(void *state, EngineContext *engine) {
     if (runtime == NULL || runtime->player.segments.points == NULL)
         return;
 
-    tron_render_game(
-        engine->assets,
-        runtime->resources.player_texture,
-        runtime->resources.enemy_texture,
-        &runtime->player,
-        &runtime->last_dir_input,
-        runtime->enemy,
-        runtime->view_enemies.enemy_amt,
-        runtime->level,
-        runtime->level_starting,
-        runtime->toggle_turbo,
-        runtime->attempt_number
-    );
+    tron_render_game(engine->assets, runtime);
 }
 
 static void tron_cleanup(void *state, EngineContext *engine) {
