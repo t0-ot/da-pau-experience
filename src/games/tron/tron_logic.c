@@ -539,9 +539,9 @@ void update_tron_player(tron_runtime *runtime) {
 
     for (int j = 0; j < runtime->view_enemies.enemy_amt; j++) {
         //TODO FIX ENEMY COLLISION CHECK WITH PROPER RING BUFFER COLLISION CHECK
-        int collision = collision_check_both(&runtime->view_enemies.enemy[j].segments, &runtime->player.segments, 0);
+        int collision = segmented_collision_with_segmented_entity(&runtime->player, &runtime->view_enemies.enemy[j]);
 
-        if (collision > 0)
+        if (collision)
             runtime->player.alive = 0;
     }
 

@@ -90,3 +90,15 @@ int segmented_collision_with_pointlist(const Segmented_entity *entity, const Poi
     }
     return 0;
 }
+
+bool segmented_collision_with_segmented_entity(const Segmented_entity *entity1, const Segmented_entity *entity2) {
+    for (int i = 0; i < entity1->segments.amt; i++) {
+        int index1 = (entity1->tail + i) % entity1->capacity;
+        for (int j = 0; j < entity2->segments.amt; j++) {
+            int index2 = (entity2->tail + j) % entity2->capacity;
+            if (entity1->segments.points[index1].posX == entity2->segments.points[index2].posX && entity1->segments.points[index1].posY == entity2->segments.points[index2].posY)
+                return true;
+        }
+    }
+    return false;
+}

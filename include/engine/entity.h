@@ -79,4 +79,6 @@ int segmented_collision_with_pointlist(
     int checkIndexObj2
 );
 
+bool segmented_collision_with_segmented_entity(const Segmented_entity *entity1, const Segmented_entity *entity2);
+
 #endif // ENTITY_H_INCLUDED

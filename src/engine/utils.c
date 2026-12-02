@@ -51,13 +51,3 @@ int collisionCheckOne(const Point_list *objView1, const Point_list *objView2, in
     }
     return 0;
 }
-
-int collision_check_both(const Point_list *objView1, const Point_list *objView2, int countFrom) {
-    for (int i = countFrom; i < objView1->amt; i++) {
-        for (int j = 0; j < objView2->amt; j++) {
-            if (objView1->points[i].posX == objView2->points[j].posX && objView1->points[i].posY == objView2->points[j].posY)
-                return i+1;
-        }
-    }
-    return 0;
-}
