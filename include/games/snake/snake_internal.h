@@ -73,6 +73,8 @@ typedef struct snake_runtime {
     uint8_t buffered_dir_amt; /**< Number of directions currently queued. */
     defaultFruit baseFruit; /**< Properties of the standard fruit. */
     bool is_moving; /**< Whether the snake has started moving. */
+    bool has_won;
+    bool game_over;
 } snake_runtime;
 
 #endif // SNAKE_INTERNAL_H

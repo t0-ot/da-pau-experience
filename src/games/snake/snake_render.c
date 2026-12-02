@@ -62,4 +62,22 @@ void snake_render_game(snake_runtime *snake_data, const EngineContext *engine) {
     }
 
     DrawText("WASD / ARROWS: MOVE     ESC: MENU", panel_x, 370, 18, GRAY);
+
+    if (snake_data->game_over || snake_data->has_won) {
+        DrawRectangle(offset_x, offset_y, board_width, board_height, Fade(BLACK, 0.72f));
+        const char *msg1 = "GAME OVER!";
+        Color msg_color = RED;
+        if (snake_data->has_won) {
+            const char *msg1 = "CONGRATULATIONS YOU'VE WON!";
+            Color msg_color = GREEN;
+        }
+        const char *msg2 = "PRESS ENTER / SPACE TO GO AGAIN";
+        int w1 = MeasureText(msg1, 36);
+        int w2 = MeasureText(msg2, 18);
+        int x1 = offset_x + (board_width - w1) / 2;
+        int x2 = offset_x + (board_width - w2) / 2;
+        DrawText(msg1, x1, offset_y + board_height / 2 - 30, 36, msg_color);
+        DrawText(msg2, x2, offset_y + board_height / 2 + 18, 18, WHITE);
+    }
+
 }

@@ -24,6 +24,14 @@ void baseEat(void *fruit, Segmented_entity *snake, int *pending_growth) {
     *pending_growth += ((defaultFruit *)((fruitData *)fruit)->fruitType)->scoreAmt;
 }
 
+static bool shrinkFruitList(fruitData *targetFruitData, uint16_t newAmt) {
+    if (targetFruitData == NULL)
+        return false;
+
+    targetFruitData->pointList.amt = newAmt;
+    return objectPointResize(&targetFruitData->pointList);
+}
+
 /**
  * @brief Spawns an additional fruit when the snake reaches a milestone.
  *
@@ -36,7 +44,11 @@ void baseEat(void *fruit, Segmented_entity *snake, int *pending_growth) {
  * @param play_height Height of the play area.
  */
 static bool handleMilestoneFruit(fruitData *fruitAwardTarget, const Segmented_entity *snake, int play_width, int play_height, int pending_segments) {
-    if ((((snake->segments.amt + pending_segments) -2) % 10) != 0)
+    int future_segments = snake->segments.amt + pending_segments;
+    int board_capacity = play_width * play_height;
+
+    if (((future_segments - 2) % 10) != 0 ||
+        future_segments + fruitAwardTarget->pointList.amt >= board_capacity)
         return true;
 
     fruitAwardTarget->pointList.amt++;
@@ -45,17 +57,34 @@ static bool handleMilestoneFruit(fruitData *fruitAwardTarget, const Segmented_en
         return false;
     }
 
-    spawnFruit(fruitAwardTarget->pointList, fruitAwardTarget->pointList.amt-1, snake, play_width, play_height);
+    spawnFruit(fruitAwardTarget->pointList, fruitAwardTarget->pointList.amt - 1, snake, play_width, play_height);
     return true;
 }
 
 bool handleFruitCollision(fruitData *collidedFruitData, Segmented_entity *snakeInfo, int collidedFruitNum, int play_width, int play_height, int *pending_growth) {
     collidedFruitData->onEat(collidedFruitData, snakeInfo, pending_growth);
 
+    int board_capacity = play_width * play_height;
+    int future_segments = snakeInfo->segments.amt + *pending_growth;
+    int eaten_idx = collidedFruitNum - 1;
+
+    if (future_segments + collidedFruitData->pointList.amt > board_capacity) {
+        int new_amt = board_capacity - future_segments;
+        if (new_amt < 0)
+            new_amt = 0;
+
+        if (new_amt > 0 && eaten_idx < new_amt) {
+            collidedFruitData->pointList.points[eaten_idx] =
+                collidedFruitData->pointList.points[collidedFruitData->pointList.amt - 1];
+        }
+
+        return shrinkFruitList(collidedFruitData, (uint16_t)new_amt);
+    }
+
     if (!handleMilestoneFruit(collidedFruitData, snakeInfo, play_width, play_height, *pending_growth))
         return false;
 
-    spawnFruit(collidedFruitData->pointList, collidedFruitNum-1, snakeInfo, play_width, play_height);
+    spawnFruit(collidedFruitData->pointList, eaten_idx, snakeInfo, play_width, play_height);
     return true;
 }
 

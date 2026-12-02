@@ -31,9 +31,6 @@ static ModuleInitResult snake_init(void *state, EngineContext *engine) {
     animation_clip_init(&runtime->fruit_clip, 0, 0, 7, 7, 1, 448, 448, 0.15f, ANIMATION_PLAY_ONCE);
     animation_player_init(&runtime->fruit_player, &runtime->fruit_clip);
 
-    animation_clip_init(&runtime->fruit_clip, 0, 0, 7, 7, 1, 448, 448, 0.15f, ANIMATION_PLAY_ONCE);
-    animation_player_init(&runtime->fruit_player, &runtime->fruit_clip);
-
     runtime->play_width = SNAKE_WIDTH;
     runtime->play_height = SNAKE_HEIGHT;
     runtime->move_interval = SNAKE_MOVE_INTERVAL;
@@ -74,6 +71,9 @@ static ModuleInitResult snake_init(void *state, EngineContext *engine) {
 
     spawnFruit(runtime->normalFruitSet.pointList, 0, &runtime->snake, runtime->play_width, runtime->play_height);
 
+    runtime->has_won = false;
+    runtime->game_over = false;
+
     return MODULE_INIT_SUCCESS;
 }
 
@@ -87,6 +87,21 @@ static ModuleActionResult snake_update(void *state, const GameInput *input, floa
 
     if (input->back)
         return MODULE_ACTION_FINISHED;
+
+    if (runtime->has_won) {
+        if (input->confirm) {
+            handleDeath(&runtime->snake, &runtime->normalFruitSet.pointList, &runtime->last_dir_input, runtime->play_width, runtime->play_height, &runtime->is_moving, &runtime->pending_growth);
+            runtime->move_timer = 0.0f;
+        }
+        return MODULE_ACTION_CONTINUE;
+    }
+    if (runtime->game_over) {
+        if (input->confirm) {
+            handleDeath(&runtime->snake, &runtime->normalFruitSet.pointList, &runtime->last_dir_input, runtime->play_width, runtime->play_height, &runtime->is_moving, &runtime->pending_growth);
+            runtime->game_over = false;
+            runtime->move_timer = 0.0f;
+        }
+    }
 
     latch_movement_no_reversal(&runtime->last_dir_input, runtime->buffered_dir, input, &runtime->buffered_dir_amt, MAX_INPUT_BUFFER);
     if (!runtime->is_moving) {
@@ -137,10 +152,16 @@ static ModuleActionResult snake_update(void *state, const GameInput *input, floa
             }
 
             runtime->snake.alive = check_seg_entity_life(&runtime->snake, &runtime->last_dir_input, runtime->play_width, runtime->play_height);
+
+            if (runtime->snake.alive && runtime->snake.segments.amt >= runtime->snake.capacity) {
+                runtime->has_won = true;
+                runtime->currentHiScore = hiScoreCounter(runtime->snake.segments.amt, &runtime->currentHiScore);
+                return MODULE_ACTION_CONTINUE;
+            }
         }
 
         if (!runtime->snake.alive){
-            handleDeath(&runtime->snake, &runtime->normalFruitSet.pointList, &runtime->last_dir_input, runtime->play_width, runtime->play_height, &runtime->is_moving, &runtime->pending_growth);
+            runtime->game_over = 1;
             runtime->move_timer = 0.0f;
         }
     }
@@ -152,7 +173,7 @@ static void snake_draw(void *state, EngineContext *engine) {
     snake_runtime *runtime = state;
 
     if (runtime == NULL || !runtime->snake.segments.points ||
-        !runtime->normalFruitSet.pointList.points)
+        (runtime->normalFruitSet.pointList.amt > 0 && !runtime->normalFruitSet.pointList.points))
         return;
 
     snake_render_game(runtime, engine);
