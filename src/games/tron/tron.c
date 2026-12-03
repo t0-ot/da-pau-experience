@@ -18,6 +18,13 @@ static ModuleInitResult tron_init(void *state, EngineContext *engine) {
         return MODULE_INIT_ERROR_STATE_DATA;
 
     runtime->resources.assets = resource_group_manager_create_group(engine->groups);
+
+    SoundLoadResult tron_win_sfx = audio_manager_load_sound(engine->audio, runtime->resources.assets, "assets/tronwin.mp3");
+    SoundLoadResult tron_lose_sfx = audio_manager_load_sound(engine->audio, runtime->resources.assets, "assets/tronlose.mp3");
+
+    runtime->resources.tron_winning_sfx = tron_win_sfx.handle;
+    runtime->resources.tron_losing_sfx = tron_lose_sfx.handle;
+
     TextureLoadResult player_cycle_texture = asset_manager_load_texture(engine->assets, runtime->resources.assets, "assets/lightcycle_player.png");
     TextureLoadResult enemy_cycle_texture = asset_manager_load_texture(engine->assets, runtime->resources.assets, "assets/lightcycle_enemy.png");
     runtime->resources.player_texture = player_cycle_texture.handle;
@@ -73,6 +80,9 @@ static ModuleInitResult tron_init(void *state, EngineContext *engine) {
     runtime->move_interval = TRON_MOVE_INTERVAL;
     runtime->intro_timer = 3.0f;
     runtime->level_starting = 1;
+    runtime->is_playing_win_sfx = false;
+    runtime->is_playing_lose_sfx = false;
+    runtime->game_over = false;
 
     return MODULE_INIT_SUCCESS;
 }
@@ -103,6 +113,27 @@ static ModuleActionResult tron_update(
 
         return MODULE_ACTION_CONTINUE;
     }
+    if (runtime->game_over) {
+        if (runtime->is_playing_lose_sfx && !audio_manager_is_sound_playing(engine->audio, runtime->resources.tron_losing_sfx)) {
+            runtime->is_playing_lose_sfx = false;
+        }
+        if (input->confirm && !audio_manager_is_sound_playing(engine->audio, runtime->resources.tron_losing_sfx)) {
+            handle_player_death(runtime, TRON_WIDTH);
+            runtime->attempt_number++;
+            runtime->game_over = false;
+        }
+        return MODULE_ACTION_CONTINUE;
+    }
+    if (all_enemies_dead(runtime)) {
+        if (!runtime->is_playing_win_sfx) {
+            audio_manager_play_sound(engine->audio, runtime->resources.tron_winning_sfx);
+            runtime->is_playing_win_sfx = true;
+        } else if (!audio_manager_is_sound_playing(engine->audio, runtime->resources.tron_winning_sfx)) {
+            runtime->is_playing_win_sfx = false;
+            advance_tron_level(runtime, TRON_WIDTH);
+        }
+        return MODULE_ACTION_CONTINUE;
+    }
     runtime->move_timer += delta_time;
     runtime->enemy_move_timer += delta_time;
     latch_movement_no_reversal(&runtime->last_dir_input, runtime->buffered_dir, input, &runtime->buffered_dir_amt, 3);
@@ -116,6 +147,11 @@ static ModuleActionResult tron_update(
 
         consume_buffer_input(&runtime->last_dir_input, runtime->buffered_dir, &runtime->buffered_dir_amt);
         update_tron_player(runtime);
+        if (!runtime->player.alive) {
+            if (runtime->is_playing_lose_sfx && !audio_manager_is_sound_playing(engine->audio, runtime->resources.tron_losing_sfx))
+                audio_manager_play_sound(engine->audio, runtime->resources.tron_losing_sfx);
+            return MODULE_ACTION_CONTINUE;
+        }
     }
     if (runtime->enemy_move_timer >= runtime->enemy_move_interval) {
         runtime->enemy_move_timer -= runtime->enemy_move_interval;
@@ -126,9 +162,6 @@ static ModuleActionResult tron_update(
             TRON_WIDTH,
             TRON_HEIGHT
         );
-    }
-    if (all_enemies_dead(runtime)) {
-        advance_tron_level(runtime, TRON_WIDTH);
     }
     return MODULE_ACTION_CONTINUE;
 }

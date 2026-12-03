@@ -278,4 +278,21 @@ void tron_render_game(
         "WASD / ARROWS: MOVE     E: TURBO     ESC: MENU",
         30, GetScreenHeight() - 52, 18, GRAY
     );
+    if (runtime->game_over || runtime->is_playing_win_sfx) {
+        DrawRectangle(offset_x, offset_y, board_width, board_height, Fade(BLACK, 0.72f));
+        const char *msg1 = "GAME OVER!";
+        Color msg_color = RED;
+        if (runtime->is_playing_win_sfx) {
+            msg1 = "YOU WIN! COMING UP NEXT...";
+            msg_color = GREEN;
+        } else if (!runtime->is_playing_lose_sfx){
+            const char *msg2 = "PRESS ENTER / SPACE TO GO AGAIN";
+            int w2 = MeasureText(msg2, 18);
+            int x2 = offset_x + (board_width - w2) / 2;
+            DrawText(msg2, x2, offset_y + board_height / 2 + 18, 18, WHITE);
+        }
+        int w1 = MeasureText(msg1, 36);
+        int x1 = offset_x + (board_width - w1) / 2;
+        DrawText(msg1, x1, offset_y + board_height / 2 - 30, 36, msg_color);
+    }
 }

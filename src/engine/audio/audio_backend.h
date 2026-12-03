@@ -33,7 +33,7 @@ void audio_backend_pause_sound(const SoundResource *resource);
 void audio_backend_resume_sound(const SoundResource *resource);
 void audio_backend_play_sound(const SoundResource *resource);
 void audio_backend_stop_sound(const SoundResource *resource);
-
+bool audio_backend_sound_is_playing(const SoundResource *resource);
 
 
 #endif // AUDIO_BACKEND_H

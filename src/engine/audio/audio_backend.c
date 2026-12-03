@@ -171,3 +171,11 @@ void audio_backend_stop_sound(const SoundResource *resource) {
 
     StopSound(resource->sound_data);
 }
+
+bool audio_backend_sound_is_playing(const SoundResource *resource) {
+    if (resource == NULL || !IsSoundValid(resource->sound_data))
+        return false;
+    if (IsSoundPlaying(resource->sound_data))
+        return true;
+    return false;
+}

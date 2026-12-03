@@ -37,6 +37,9 @@ typedef struct Enemy_list {
 typedef struct {
     ResourceGroupHandle assets; /**< Group owning the session textures. */
 
+    SoundHandle tron_winning_sfx;
+    SoundHandle tron_losing_sfx;
+
     TextureHandle player_texture; /**< Player lightcycle texture. */
     TextureHandle enemy_texture; /**< Enemy lightcycle texture. */
 } tron_resources;
@@ -69,6 +72,9 @@ typedef struct tron_runtime {
     float move_timer; /**< Accumulated time since the previous movement. */
     float move_interval; /**< Time required between player movements. */
     float intro_timer; /**< Remaining duration of the level introduction. */
+    bool is_playing_win_sfx;
+    bool is_playing_lose_sfx;
+    bool game_over;
 } tron_runtime;
 
 /** @brief Initial horizontal positions of the three enemies. */

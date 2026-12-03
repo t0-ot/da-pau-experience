@@ -449,6 +449,19 @@ bool audio_manager_play_sound(AudioManager *manager, SoundHandle sound) {
     return true;
 }
 
+bool audio_manager_is_sound_playing(AudioManager *manager, SoundHandle sound) {
+    if (!sound_is_valid(manager, sound))
+        return false;
+
+    const SoundSlot *slot = &manager->sounds[sound.index];
+
+    if (slot->resource == NULL)
+        return false;
+
+    return audio_backend_sound_is_playing(slot->resource);
+}
+
+
 /* -------------------------------------------------- */
 /* Music Management                                   */
 /* -------------------------------------------------- */

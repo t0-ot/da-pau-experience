@@ -513,7 +513,7 @@ static void start_level_intro(tron_runtime *runtime) {
  * @param runtime Pointer to the Tron runtime state.
  * @param play_width Width of the playable area in grid cells.
  */
-static void handle_player_death(tron_runtime *runtime, int play_width) {
+void handle_player_death(tron_runtime *runtime, int play_width) {
         runtime->enemy_distracted = 75;
         runtime->enemy_move_timer = 0.0f,
         runtime->enemy_move_interval = 0.20f,
@@ -538,7 +538,6 @@ void update_tron_player(tron_runtime *runtime) {
     runtime->player.alive = check_seg_entity_life(&runtime->player, grid_dir_to_point(runtime->last_dir_input), TRON_WIDTH, TRON_HEIGHT);
 
     for (int j = 0; j < runtime->view_enemies.enemy_amt; j++) {
-        //TODO FIX ENEMY COLLISION CHECK WITH PROPER RING BUFFER COLLISION CHECK
         int collision = segmented_collision_with_segmented_entity(&runtime->player, &runtime->view_enemies.enemy[j]);
 
         if (collision)
@@ -546,8 +545,8 @@ void update_tron_player(tron_runtime *runtime) {
     }
 
     if (!runtime->player.alive) {
-        handle_player_death(runtime, TRON_WIDTH);
-        runtime->attempt_number++;
+        runtime->game_over = true;
+        runtime->is_playing_lose_sfx = true;
     }
 }
 

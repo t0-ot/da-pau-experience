@@ -65,6 +65,8 @@ SoundLoadResult audio_manager_load_sound(AudioManager *manager, ResourceGroupHan
  */
 bool audio_manager_play_sound(AudioManager *manager, SoundHandle sound);
 
+bool audio_manager_is_sound_playing(AudioManager *manager, SoundHandle sound);
+
 /**
  * @brief Loads music into a resource group or reuses its existing entry.
  * @param manager Audio manager.

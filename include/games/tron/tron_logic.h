@@ -62,4 +62,6 @@ bool all_enemies_dead(const tron_runtime *runtime);
  */
 const char *get_level_name(int level);
 
+void handle_player_death(tron_runtime *runtime, int play_width);
+
 #endif // TRON_LOGIC_H
