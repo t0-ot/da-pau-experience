@@ -9,6 +9,7 @@
 #include "games/tron/tron_internal.h"
 #include "games/tron/tron_logic.h"
 #include "engine/input/movement.h"
+#include "engine/core/engine_context.h"
 
 #define TRON_CELL_SIZE 20
 #define TRON_TRAIL_THICKNESS 8
@@ -52,7 +53,7 @@ static Point get_cycle_direction(
  * Draw an individual lightcycle and its trail.
  */
 static void draw_cycle(
-    const AssetManager *manager,
+    AssetManager *manager,
     const Segmented_entity *cycle,
     const Point facing_direction,
     Color color,
@@ -175,7 +176,7 @@ static void draw_cycle(
 }
 
 void tron_render_game(
-    const AssetManager *manager,
+    EngineContext *engine,
     tron_runtime *runtime
 ) {
     int board_width = TRON_WIDTH * TRON_CELL_SIZE;
@@ -229,32 +230,66 @@ void tron_render_game(
 
         Point enemy_direction =
             get_cycle_direction(&runtime->view_enemies.enemy[i], &default_direction);
+        if (runtime->view_enemies.enemy[i].alive) {
+            draw_cycle(
+                engine->assets,
+                &runtime->view_enemies.enemy[i],
+                enemy_direction,
+                ENEMY_COLORS[i],
+                runtime->resources.enemy_texture,
+                cycle_origin,
+                source_texture,
+                offset_x,
+                offset_y
+            );
+        } else if (runtime->view_enemies.isExploding[i]) {
+            Rectangle source;
+            if (animation_player_get_source(&runtime->enemy_explosion_player[i], &source) == ANIM_SUCCESSFUL_SOURCE) {
+                renderer_draw_texture_region(
+                    engine->assets,
+                    runtime->resources.explosion_texture,
+                    source,
+                    (Rectangle){offset_x +runtime->view_enemies.enemy[i].segments.points[runtime->view_enemies.enemy[i].head].posX * TRON_CELL_SIZE,
+                        offset_y + runtime->view_enemies.enemy[i].segments.points[runtime->view_enemies.enemy[i].head].posY * TRON_CELL_SIZE,
+                        TRON_CELL_SIZE*5, TRON_CELL_SIZE*5
+                    },
+                    (Vector2){24, 24},
+                    0.0f
+                );
+            }
+        }
 
+    }
+
+    /* 2. Draw player on top. */
+    if (runtime->player.alive) {
         draw_cycle(
-            manager,
-            &runtime->view_enemies.enemy[i],
-            enemy_direction,
-            ENEMY_COLORS[i],
-            runtime->resources.enemy_texture,
+            engine->assets,
+            &runtime->player,
+            grid_dir_to_point(runtime->last_dir_input),
+            SKYBLUE,
+            runtime->resources.player_texture,
             cycle_origin,
             source_texture,
             offset_x,
             offset_y
         );
-    }
-
-    /* 2. Draw player on top. */
-    draw_cycle(
-        manager,
-        &runtime->player,
-        grid_dir_to_point(runtime->last_dir_input),
-        SKYBLUE,
-        runtime->resources.player_texture,
-        cycle_origin,
-        source_texture,
-        offset_x,
-        offset_y
-    );
+    } else {
+            Rectangle source;
+            if (animation_player_get_source(&runtime->player_explosion_player, &source) == ANIM_SUCCESSFUL_SOURCE) {
+                renderer_draw_texture_region(
+                    engine->assets,
+                    runtime->resources.explosion_texture,
+                    source,
+                    (Rectangle){offset_x + runtime->player.segments.points[runtime->player.head].posX * TRON_CELL_SIZE,
+                        offset_y + runtime->player.segments.points[runtime->player.head].posY * TRON_CELL_SIZE,
+                        TRON_CELL_SIZE*5, TRON_CELL_SIZE*5
+                    },
+                    (Vector2){24, 24},
+                    0.0f
+                );
+            }
+        }
 
     if (runtime->level_starting) {
         const char *intro = get_level_name(runtime->level);

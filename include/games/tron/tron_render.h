@@ -7,6 +7,7 @@
 #define TRON_RENDER_H
 
 #include "engine/entity.h"
+typedef struct EngineContext EngineContext;
 typedef struct tron_runtime tron_runtime;
 
 /**
@@ -27,7 +28,7 @@ typedef struct tron_runtime tron_runtime;
  * @param attempt_no Current attempt number.
  */
 void tron_render_game(
-    const AssetManager *manager,
+    EngineContext *engine,
     tron_runtime *runtime);
 
 #endif // TRON_RENDER_H

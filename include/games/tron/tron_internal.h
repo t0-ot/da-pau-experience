@@ -10,6 +10,7 @@
 #include <stdint.h>
 #include "engine/entity.h"
 #include "engine/resources/resource_group_manager.h"
+#include "engine/animation/animation.h"
 #include "engine/assets/asset_manager.h"
 #include "engine/audio/audio_manager.h"
 #include "engine/input/movement.h"
@@ -28,6 +29,7 @@
 typedef struct Enemy_list {
     Segmented_entity *enemy; /**< Array of enemy entities. */
     uint8_t enemy_amt;           /**< Number of enemies in the array. */
+    bool isExploding[3];
 } Enemy_list;
 
 
@@ -39,7 +41,10 @@ typedef struct {
 
     SoundHandle tron_winning_sfx;
     SoundHandle tron_losing_sfx;
+    SoundHandle tron_dun_sfx;
+    SoundHandle tron_explode_sfx;
 
+    TextureHandle explosion_texture;
     TextureHandle player_texture; /**< Player lightcycle texture. */
     TextureHandle enemy_texture; /**< Enemy lightcycle texture. */
 } tron_resources;
@@ -72,9 +77,16 @@ typedef struct tron_runtime {
     float move_timer; /**< Accumulated time since the previous movement. */
     float move_interval; /**< Time required between player movements. */
     float intro_timer; /**< Remaining duration of the level introduction. */
+    float intro_cue_elapsed; /**< Elapsed time used to schedule startup sound hits. */
+    uint8_t intro_cue_hit_count; /**< Number of startup sound hits already played. */
+    animation_player enemy_explosion_player[3];
+    animation_player player_explosion_player;
     bool is_playing_win_sfx;
     bool is_playing_lose_sfx;
     bool game_over;
+    bool intro_cue_triggered;
+    bool enemy_just_died;
+    bool play_explosion;
 } tron_runtime;
 
 /** @brief Initial horizontal positions of the three enemies. */

@@ -6,6 +6,7 @@
 #ifndef TRON_LOGIC_H
 #define TRON_LOGIC_H
 
+#include <stdbool.h>
 #include "engine/entity.h"
 
 typedef struct tron_runtime tron_runtime;
@@ -28,7 +29,9 @@ void enemy_lightcycle_ai(
     Segmented_entity *player,
     int distraction_modifier,
     int play_width,
-    int play_height
+    int play_height,
+    bool *enemy_just_died,
+    bool is_exploding[]
 );
 
 /**

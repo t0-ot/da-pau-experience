@@ -236,7 +236,9 @@ void enemy_lightcycle_ai(
     Segmented_entity *player,
     int distraction_modifier,
     int play_width,
-    int play_height
+    int play_height,
+    bool *enemy_just_died,
+    bool is_exploding[]
 ) {
     if (view_enemies == NULL || player == NULL) {
         return;
@@ -486,6 +488,8 @@ void enemy_lightcycle_ai(
          */
         if (!found_safe_move) {
             view_enemies->enemy[i].alive = false;
+            *enemy_just_died = true;
+            is_exploding[i] = true;
             best_move = enemy_start;
         }
 
@@ -505,7 +509,7 @@ void enemy_lightcycle_ai(
 
 static void start_level_intro(tron_runtime *runtime) {
     runtime->level_starting = 1;
-    runtime->intro_timer = 3.0f;
+    runtime->intro_timer = 2.0f;
 }
 
 /**
@@ -523,10 +527,12 @@ void handle_player_death(tron_runtime *runtime, int play_width) {
         runtime->toggle_turbo = 0;
         runtime->last_dir_input = DIR_UP;
         reset_entity(&runtime->player, 1, play_width / 2, 25);
+        animation_player_reset(&runtime->player_explosion_player);
 
         for (int i = 0; i < runtime->view_enemies.enemy_amt; i++) {
             runtime->view_enemies.enemy[i].alive = 1;
             reset_entity(&runtime->view_enemies.enemy[i], 1, enemy_start_x[i], enemy_start_y[i]);
+            animation_player_reset(&runtime->enemy_explosion_player[i]);
         }
         runtime->view_enemies.enemy_amt = 1;
 }
@@ -558,6 +564,7 @@ void advance_tron_level(tron_runtime *runtime, int play_width) {
     reset_entity(&runtime->player, 1, play_width / 2, 25);
     for (int j = 0; j < runtime->view_enemies.enemy_amt; j++) {
         reset_entity(&runtime->view_enemies.enemy[j], 1, enemy_start_x[j], enemy_start_y[j]);
+        animation_player_reset(&runtime->enemy_explosion_player[j]);
     }
     int distract_deduct = 0;
     if (runtime->level < 6) {
