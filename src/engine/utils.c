@@ -24,8 +24,9 @@ bool objectPointResize(Point_list *data) {
         return true;
     }
 
-    if ((size_t)data->amt > SIZE_MAX / sizeof(Point))
+    if ((uint64_t)data->amt * sizeof(Point) > SIZE_MAX)
         return false;
+
 
     Point *temp = realloc(data->points, data->amt * sizeof(Point));
     if (temp == NULL)
