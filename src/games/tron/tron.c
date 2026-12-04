@@ -1,9 +1,5 @@
 #include <stdlib.h>
-#include <stdint.h>
-#include <stdatomic.h>
-#include <math.h>
 
-#include "raylib.h"
 #include "engine/renderer/renderer.h"
 #include "engine/input/input.h"
 #include "engine/input/movement.h"
@@ -12,229 +8,17 @@
 #include "games/tron/tron_internal.h"
 #include "games/tron/tron_logic.h"
 #include "games/tron/tron_render.h"
+#include "games/tron/tron_audio.h"
 #include "engine/animation/animation.h"
 
 #define TRON_MOVE_INTERVAL 0.10f
-#define TRON_BIKE_SAMPLE_RATE 44100.0f
-#define TRON_BIKE_START_HZ 92.4f
-#define TRON_BIKE_TOP_HZ 116.0f
-#define TRON_BIKE_VIBRATO_HZ 0.45f
-#define TRON_BIKE_VIBRATO_DEPTH 0.006f
-#define TRON_BIKE_THIRD_HARMONIC 0.85f
-#define TRON_BIKE_FIFTH_HARMONIC 0.17f
-#define TRON_BIKE_NOISE_LEVEL 0.025f
-#define TRON_BIKE_LEVEL 0.11f
-#define TRON_BIKE_DIP_SECONDS 0.24f
-#define TRON_BIKE_TURBO_PITCH_BOOST 0.20f
-#define TRON_BIKE_TURBO_RAMP_SECONDS 0.12f
-#define TRON_START_CUE_SECONDS 2.12f
+
 #define TRON_START_CUE_FIRST_HIT 0.13f
 #define TRON_START_CUE_HIT_GAP 0.50f
 #define TRON_START_CUE_HIT_COUNT 4
-#define TRON_TWO_PI 6.28318530718f
 
 static animation_clip lightcycle_explode_clip;
 static bool lightcycle_explode_clip_ready = false;
-
-typedef struct {
-    float seconds;
-    float frequency;
-} TronBikePitchPoint;
-
-static const TronBikePitchPoint g_tron_bike_pitch_curve[] = {
-    {0.0f, 92.4f},
-    {0.5f, 95.7f},
-    {1.0f, 99.4f},
-    {1.5f, 103.2f},
-    {2.0f, 106.4f},
-    {2.5f, 107.8f},
-    {3.0f, 108.4f},
-    {3.5f, 109.2f},
-    {4.0f, 110.5f},
-    {4.5f, 111.2f},
-    {5.5f, 112.7f},
-    {6.5f, 114.3f},
-    {7.5f, 116.0f}
-};
-
-typedef struct {
-    AudioStream stream;
-    atomic_bool active;
-    atomic_bool start_sequence_requested;
-    atomic_bool turn_requested;
-    atomic_bool turbo_requested;
-    float phase;
-    float frequency;
-    float elapsed;
-    float start_elapsed;
-    float dip_elapsed;
-    float dip_start_frequency;
-    float turbo_amount;
-    uint32_t noise_state;
-    bool motor_enabled;
-    bool dipping;
-} TronBikeSynth;
-
-static TronBikeSynth g_tron_bike = {0};
-
-static float tron_bike_pitch_at(float seconds) {
-    const unsigned int point_count =
-        sizeof(g_tron_bike_pitch_curve) / sizeof(g_tron_bike_pitch_curve[0]);
-    if (seconds >= g_tron_bike_pitch_curve[point_count - 1].seconds)
-        return TRON_BIKE_TOP_HZ;
-
-    for (unsigned int i = 0; i + 1 < point_count; i++) {
-        const TronBikePitchPoint *start = &g_tron_bike_pitch_curve[i];
-        const TronBikePitchPoint *end = &g_tron_bike_pitch_curve[i + 1];
-        if (seconds > end->seconds)
-            continue;
-
-        const TronBikePitchPoint *previous =
-            i == 0 ? start : &g_tron_bike_pitch_curve[i - 1];
-        const TronBikePitchPoint *next =
-            i + 2 >= point_count ? end : &g_tron_bike_pitch_curve[i + 2];
-        const float span = end->seconds - start->seconds;
-        const float t = (seconds - start->seconds) / span;
-        const float t2 = t * t;
-        const float t3 = t2 * t;
-        const float start_slope =
-            (end->frequency - previous->frequency) /
-            (end->seconds - previous->seconds);
-        const float end_slope = i + 2 >= point_count
-            ? 0.0f
-            : (next->frequency - start->frequency) /
-                (next->seconds - start->seconds);
-        return (2.0f * t3 - 3.0f * t2 + 1.0f) * start->frequency +
-            (t3 - 2.0f * t2 + t) * span * start_slope +
-            (-2.0f * t3 + 3.0f * t2) * end->frequency +
-            (t3 - t2) * span * end_slope;
-    }
-
-    return TRON_BIKE_START_HZ;
-}
-
-static float tron_bike_noise_sample(void) {
-    uint32_t value = g_tron_bike.noise_state;
-    if (value == 0)
-        value = 0x6d2b79f5U;
-    value ^= value << 13;
-    value ^= value >> 17;
-    value ^= value << 5;
-    g_tron_bike.noise_state = value;
-    return (float)(value >> 8) / 8388607.5f - 1.0f;
-}
-
-static void tron_bike_audio_callback(void *buffer, unsigned int frames) {
-    if (frames == 0)
-        return;
-
-    int16_t *samples = buffer;
-    if (!atomic_load_explicit(&g_tron_bike.active, memory_order_acquire)) {
-        for (unsigned int i = 0; i < frames; i++)
-            samples[i] = 0;
-        return;
-    }
-
-    if (atomic_exchange_explicit(
-            &g_tron_bike.start_sequence_requested,
-            false,
-            memory_order_acq_rel)) {
-        g_tron_bike.phase = 0.0f;
-        g_tron_bike.frequency = TRON_BIKE_START_HZ;
-        g_tron_bike.elapsed = 0.0f;
-        g_tron_bike.start_elapsed = 0.0f;
-        g_tron_bike.dipping = false;
-        g_tron_bike.motor_enabled = false;
-        atomic_store_explicit(&g_tron_bike.turn_requested, false, memory_order_release);
-    }
-
-    if (atomic_exchange_explicit(&g_tron_bike.turn_requested, false, memory_order_acq_rel)) {
-        if (g_tron_bike.motor_enabled) {
-            g_tron_bike.dip_start_frequency = g_tron_bike.frequency;
-            g_tron_bike.dip_elapsed = 0.0f;
-            g_tron_bike.elapsed = 0.0f;
-            g_tron_bike.dipping = true;
-        }
-    }
-
-    const float sample_dt = 1.0f / TRON_BIKE_SAMPLE_RATE;
-    const float turbo_target = atomic_load_explicit(
-        &g_tron_bike.turbo_requested,
-        memory_order_acquire
-    ) ? 1.0f : 0.0f;
-    const float turbo_step = sample_dt / TRON_BIKE_TURBO_RAMP_SECONDS;
-    for (unsigned int i = 0; i < frames; i++) {
-        float motor = 0.0f;
-
-        if (!g_tron_bike.motor_enabled) {
-            g_tron_bike.start_elapsed += sample_dt;
-            if (g_tron_bike.start_elapsed >= TRON_START_CUE_SECONDS) {
-                g_tron_bike.motor_enabled = true;
-                g_tron_bike.frequency = TRON_BIKE_START_HZ;
-                g_tron_bike.elapsed = 0.0f;
-            }
-        }
-
-        if (g_tron_bike.motor_enabled) {
-            if (g_tron_bike.turbo_amount < turbo_target)
-                g_tron_bike.turbo_amount = fminf(
-                    g_tron_bike.turbo_amount + turbo_step,
-                    turbo_target
-                );
-            else if (g_tron_bike.turbo_amount > turbo_target)
-                g_tron_bike.turbo_amount = fmaxf(
-                    g_tron_bike.turbo_amount - turbo_step,
-                    turbo_target
-                );
-
-            if (g_tron_bike.dipping) {
-                float t = g_tron_bike.dip_elapsed / TRON_BIKE_DIP_SECONDS;
-                if (t >= 1.0f) {
-                    g_tron_bike.frequency = TRON_BIKE_START_HZ;
-                    g_tron_bike.elapsed = 0.0f;
-                    g_tron_bike.dipping = false;
-                } else {
-                    float eased = t * t * (3.0f - 2.0f * t);
-                    g_tron_bike.frequency = g_tron_bike.dip_start_frequency +
-                        (TRON_BIKE_START_HZ - g_tron_bike.dip_start_frequency) * eased;
-                    g_tron_bike.dip_elapsed += sample_dt;
-                }
-            } else {
-                g_tron_bike.elapsed += sample_dt;
-                g_tron_bike.frequency = tron_bike_pitch_at(g_tron_bike.elapsed);
-            }
-
-            float vibrato = 1.0f + TRON_BIKE_VIBRATO_DEPTH * sinf(
-                TRON_TWO_PI * TRON_BIKE_VIBRATO_HZ * g_tron_bike.elapsed
-            );
-            float frequency = g_tron_bike.frequency *
-                (1.0f + TRON_BIKE_TURBO_PITCH_BOOST * g_tron_bike.turbo_amount) *
-                vibrato;
-            g_tron_bike.phase += frequency * sample_dt;
-            if (g_tron_bike.phase >= 1.0f)
-                g_tron_bike.phase -= 1.0f;
-
-            float phase = TRON_TWO_PI * g_tron_bike.phase;
-            motor = TRON_BIKE_LEVEL *
-                (sinf(phase) +
-                 TRON_BIKE_THIRD_HARMONIC * sinf(3.0f * phase) +
-                 TRON_BIKE_FIFTH_HARMONIC * sinf(5.0f * phase)) +
-                TRON_BIKE_NOISE_LEVEL * tron_bike_noise_sample();
-        }
-
-        float mixed = motor;
-        if (mixed > 1.0f)
-            mixed = 1.0f;
-        else if (mixed < -1.0f)
-            mixed = -1.0f;
-        samples[i] = (int16_t)(mixed * INT16_MAX);
-    }
-}
-
-static void tron_play_dun(AudioManager *audio, SoundHandle sound) {
-    if (!audio_manager_play_sound(audio, sound))
-        TraceLog(LOG_ERROR, "Failed to play Tron dun sound");
-}
 
 static ModuleInitResult tron_init(void *state, EngineContext *engine) {
     tron_runtime *runtime = state;
@@ -329,23 +113,20 @@ static ModuleInitResult tron_init(void *state, EngineContext *engine) {
     runtime->intro_cue_triggered = false;
     runtime->enemy_just_died = false;
 
-    SetAudioStreamBufferSizeDefault(1024);
-    g_tron_bike.stream = LoadAudioStream((unsigned int)TRON_BIKE_SAMPLE_RATE, 16, 1);
-    if (!IsAudioStreamValid(g_tron_bike.stream)) {
-        TraceLog(LOG_ERROR, "Failed to initialize Tron bike audio");
+    if (!tron_audio_init(&runtime->audio, engine->audio, runtime->resources.assets)) {
+
+        resource_group_manager_destroy_group(
+            engine->groups,
+            runtime->resources.assets
+        );
+
         free(runtime->player.segments.points);
+
         for (int i = 0; i < 3; i++)
             free(runtime->enemy[i].segments.points);
-        resource_group_manager_destroy_group(engine->groups, runtime->resources.assets);
+
         return MODULE_INIT_ERROR_INITIALIZATION;
     }
-    atomic_store_explicit(&g_tron_bike.active, false, memory_order_release);
-    atomic_store_explicit(&g_tron_bike.start_sequence_requested, false, memory_order_release);
-    atomic_store_explicit(&g_tron_bike.turn_requested, false, memory_order_release);
-    atomic_store_explicit(&g_tron_bike.turbo_requested, false, memory_order_release);
-    SetAudioStreamCallback(g_tron_bike.stream, tron_bike_audio_callback);
-    PlayAudioStream(g_tron_bike.stream);
-
     return MODULE_INIT_SUCCESS;
 }
 
@@ -369,8 +150,8 @@ static ModuleActionResult tron_update(
             runtime->intro_cue_triggered = true;
             runtime->intro_cue_elapsed = 0.0f;
             runtime->intro_cue_hit_count = 0;
-            atomic_store_explicit(&g_tron_bike.start_sequence_requested, true, memory_order_release);
-            atomic_store_explicit(&g_tron_bike.active, true, memory_order_release);
+            tron_audio_start_sequence(&runtime->audio);
+            tron_audio_set_active(&runtime->audio, true);
         }
         runtime->intro_cue_elapsed += delta_time;
         while (runtime->intro_cue_hit_count < TRON_START_CUE_HIT_COUNT) {
@@ -378,7 +159,7 @@ static ModuleActionResult tron_update(
                 runtime->intro_cue_hit_count * TRON_START_CUE_HIT_GAP;
             if (runtime->intro_cue_elapsed < hit_time)
                 break;
-            tron_play_dun(engine->audio, runtime->resources.tron_dun_sfx);
+            audio_manager_play_sound(engine->audio, runtime->resources.tron_dun_sfx);
             runtime->intro_cue_hit_count++;
         }
         runtime->intro_timer -= delta_time;
@@ -396,7 +177,7 @@ static ModuleActionResult tron_update(
     }
     animation_player_update(&runtime->player_explosion_player, delta_time);
     if (runtime->game_over) {
-        atomic_store_explicit(&g_tron_bike.active, false, memory_order_release);
+        tron_audio_set_active(&runtime->audio, false);
         if (runtime->is_playing_lose_sfx && !audio_manager_is_sound_playing(engine->audio, runtime->resources.tron_losing_sfx)) {
             runtime->is_playing_lose_sfx = false;
         }
@@ -408,7 +189,7 @@ static ModuleActionResult tron_update(
         return MODULE_ACTION_CONTINUE;
     }
     if (all_enemies_dead(runtime)) {
-        atomic_store_explicit(&g_tron_bike.active, false, memory_order_release);
+        tron_audio_set_active(&runtime->audio, false);
         if (!runtime->is_playing_win_sfx) {
             audio_manager_play_sound(engine->audio, runtime->resources.tron_winning_sfx);
             runtime->is_playing_win_sfx = true;
@@ -420,12 +201,8 @@ static ModuleActionResult tron_update(
     }
     if (input->action) {
         runtime->toggle_turbo = !runtime->toggle_turbo;
-        atomic_store_explicit(
-            &g_tron_bike.turbo_requested,
-            runtime->toggle_turbo,
-            memory_order_release
-        );
-        tron_play_dun(engine->audio, runtime->resources.tron_dun_sfx);
+        tron_audio_set_turbo(&runtime->audio, runtime->toggle_turbo);
+        audio_manager_play_sound(engine->audio, runtime->resources.tron_dun_sfx);
     }
     runtime->move_timer += delta_time;
     runtime->enemy_move_timer += delta_time;
@@ -443,7 +220,7 @@ static ModuleActionResult tron_update(
         bool turned = runtime->last_dir_input != previous_direction;
         update_tron_player(runtime);
         if (!runtime->player.alive) {
-            atomic_store_explicit(&g_tron_bike.active, false, memory_order_release);
+            tron_audio_set_active(&runtime->audio, false);
             if (runtime->is_playing_lose_sfx && !audio_manager_is_sound_playing(engine->audio, runtime->resources.tron_losing_sfx))
                 audio_manager_play_sound(engine->audio, runtime->resources.tron_losing_sfx);
             audio_manager_play_sound(engine->audio, runtime->resources.tron_explode_sfx);
@@ -451,7 +228,7 @@ static ModuleActionResult tron_update(
             return MODULE_ACTION_CONTINUE;
         }
         if (turned)
-            atomic_store_explicit(&g_tron_bike.turn_requested, true, memory_order_release);
+            tron_audio_request_turn(&runtime->audio);
     }
     if (runtime->enemy_move_timer >= runtime->enemy_move_interval) {
         runtime->enemy_move_timer -= runtime->enemy_move_interval;
@@ -472,7 +249,7 @@ static ModuleActionResult tron_update(
                     animation_player_play(&runtime->enemy_explosion_player[i]);
         }
     }
-    atomic_store_explicit(&g_tron_bike.active, true, memory_order_release);
+    tron_audio_set_active(&runtime->audio, true);
     return MODULE_ACTION_CONTINUE;
 }
 
@@ -490,17 +267,17 @@ static void tron_cleanup(void *state, EngineContext *engine) {
     if (runtime == NULL)
         return;
 
-    atomic_store_explicit(&g_tron_bike.active, false, memory_order_release);
-    if (IsAudioStreamValid(g_tron_bike.stream)) {
-        StopAudioStream(g_tron_bike.stream);
-        UnloadAudioStream(g_tron_bike.stream);
-    }
+    tron_audio_set_active(&runtime->audio, false);
+
+    resource_group_manager_destroy_group(
+        engine->groups,
+        runtime->resources.assets
+    );
 
     free(runtime->player.segments.points);
 
     for (int i = 0; i < 3; i++)
         free(runtime->enemy[i].segments.points);
-    resource_group_manager_destroy_group(engine->groups, runtime->resources.assets);
 }
 
 const GameModule tron_module = {

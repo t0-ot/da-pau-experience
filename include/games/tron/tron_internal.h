@@ -14,6 +14,7 @@
 #include "engine/assets/asset_manager.h"
 #include "engine/audio/audio_manager.h"
 #include "engine/input/movement.h"
+#include "games/tron/tron_audio.h"
 
 /** @brief Width of the Tron play area in grid cells. */
 #define TRON_WIDTH 30
@@ -57,7 +58,7 @@ typedef struct tron_runtime {
     Segmented_entity player; /**< Player's lightcycle and trail. */
     Segmented_entity enemy[3]; /**< Enemy lightcycles and their trails. */
     tron_resources resources; /**< Resource group and textures for this session. */
-
+    TronAudio audio; /**< Procedural lightcycle engine audio. */
     Enemy_list view_enemies; /**< Enemy collection used by game logic. */
 
     GridDirection last_dir_input; /**< Player's most recent movement direction. */

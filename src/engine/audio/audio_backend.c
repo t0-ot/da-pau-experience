@@ -13,6 +13,106 @@ struct SoundResource {
     Sound sound_data; /**< Raylib sound handle. */
 };
 
+/** @brief Raylib-backed procedural audio stream resource. */
+struct AudioStreamResource {
+    AudioStream stream;
+    AudioStreamProcessor processor;
+    void *user_data;
+};
+/*
+ * Raylib's AudioCallback has no user_data parameter.
+ * We therefore dispatch through the currently active stream resource.
+ *
+ * Only one procedural stream is supported at a time.
+ */
+static AudioStreamResource *g_active_stream = NULL;
+
+static void audio_backend_stream_callback(void *buffer, unsigned int frames) {
+    AudioStreamResource *resource = g_active_stream;
+
+    if (resource == NULL || resource->processor == NULL)
+        return;
+
+    resource->processor(resource->user_data, buffer, frames);
+}
+AudioBackendResult audio_backend_create_stream(
+    AudioStreamData stream_data,
+    AudioStreamResource **out_resource
+) {
+    if (stream_data.sample_rate == 0 || stream_data.sample_size == 0 || stream_data.channels == 0 ||
+        stream_data.processor == NULL || out_resource == NULL)
+        return AUDIO_BACKEND_FAILURE;
+
+    *out_resource = NULL;
+
+    // Only one procedural stream is supported at a time.
+    if (g_active_stream != NULL)
+        return AUDIO_BACKEND_FAILURE;
+
+    AudioStreamResource *resource = malloc(sizeof(*resource));
+
+    if (resource == NULL)
+        return AUDIO_BACKEND_OUT_OF_MEMORY;
+
+    // Preserve the buffer size used by the original Tron implementation.
+    SetAudioStreamBufferSizeDefault(1024);
+
+    resource->stream = LoadAudioStream(stream_data.sample_rate, stream_data.sample_size, stream_data.channels);
+
+    if (!IsAudioStreamValid(resource->stream)) {
+        free(resource);
+        return AUDIO_BACKEND_FAILURE;
+    }
+
+    resource->processor = stream_data.processor;
+    resource->user_data = stream_data.user_data;
+
+    // Set the resource before registering the callback.
+    g_active_stream = resource;
+
+    SetAudioStreamCallback(
+        resource->stream,
+        audio_backend_stream_callback
+    );
+
+    *out_resource = resource;
+
+    return AUDIO_BACKEND_SUCCESS;
+}
+
+void audio_backend_play_stream(const AudioStreamResource *resource) {
+    if (resource == NULL || resource != g_active_stream)
+        return;
+
+    PlayAudioStream(resource->stream);
+}
+
+void audio_backend_stop_stream(const AudioStreamResource *resource) {
+    if (resource == NULL || resource != g_active_stream)
+        return;
+
+    StopAudioStream(resource->stream);
+}
+
+void audio_backend_unload_stream(AudioStreamResource *resource) {
+    if (resource == NULL)
+        return;
+
+    if (resource == g_active_stream) {
+        // Stop playback and wait for any running callback to finish.
+        StopAudioStream(resource->stream);
+
+        // Detach the callback while holding Raylib's audio mutex.
+        SetAudioStreamCallback(resource->stream, NULL);
+
+        // No callback can access this pointer anymore.
+        g_active_stream = NULL;
+    }
+
+    UnloadAudioStream(resource->stream);
+    free(resource);
+}
+
 /* -------------------------------------------------- */
 /* Music Related Func                                 */
 /* -------------------------------------------------- */

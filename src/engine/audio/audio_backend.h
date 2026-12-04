@@ -2,9 +2,12 @@
 #define AUDIO_BACKEND_H
 
 #include <stdint.h>
+#include <stdbool.h>
+#include "engine/audio/audio_stream.h"
 
 typedef struct MusicResource MusicResource;
 typedef struct SoundResource SoundResource;
+typedef struct AudioStreamResource AudioStreamResource;
 
 typedef enum : uint8_t {
     AUDIO_BACKEND_SUCCESS,
@@ -12,6 +15,14 @@ typedef enum : uint8_t {
     AUDIO_BACKEND_OUT_OF_MEMORY,
     AUDIO_BACKEND_FAILURE
 } AudioBackendResult;
+
+/* -------------------------------------------------- */
+/* Procedural Audio Related Func                      */
+/* -------------------------------------------------- */
+AudioBackendResult audio_backend_create_stream(AudioStreamData stream_data, AudioStreamResource **out_resource);
+void audio_backend_play_stream(const AudioStreamResource *resource);
+void audio_backend_stop_stream(const AudioStreamResource *resource);
+void audio_backend_unload_stream(AudioStreamResource *resource);
 
 /* -------------------------------------------------- */
 /* Music Related Func                                 */

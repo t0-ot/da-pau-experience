@@ -10,6 +10,7 @@
 #include <stdint.h>
 
 #include "engine/resources/resource_group_manager.h"
+#include "engine/audio/audio_stream.h"
 #include "engine/audio/music.h"
 #include "engine/audio/sound.h"
 
@@ -47,6 +48,27 @@ typedef struct {
     AudioError error; /**< Failure reason, or AUDIO_ERROR_NONE. */
     bool reused; /**< Whether an existing sound resource was reused. */
 } SoundLoadResult;
+
+typedef struct {
+    AudioStreamHandle handle;
+    AudioError error;
+} AudioStreamCreateResult;
+
+AudioStreamCreateResult audio_manager_create_stream(
+    AudioManager *manager,
+    ResourceGroupHandle group,
+    AudioStreamData stream_data
+);
+
+bool audio_manager_play_stream(
+    AudioManager *manager,
+    AudioStreamHandle stream
+);
+
+bool audio_manager_stop_stream(
+    AudioManager *manager,
+    AudioStreamHandle stream
+);
 
 /**
  * @brief Loads a sound into a resource group or reuses its existing entry.

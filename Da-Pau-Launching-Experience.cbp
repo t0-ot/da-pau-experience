@@ -101,6 +101,7 @@
 		<Unit filename="include/engine/assets/texture.h" />
 		<Unit filename="include/engine/audio/audio_device.h" />
 		<Unit filename="include/engine/audio/audio_manager.h" />
+		<Unit filename="include/engine/audio/audio_stream.h" />
 		<Unit filename="include/engine/audio/music.h" />
 		<Unit filename="include/engine/audio/sound.h" />
 		<Unit filename="include/engine/core/engine_context.h" />
@@ -127,6 +128,7 @@
 		<Unit filename="include/games/snake/snake_logic.h" />
 		<Unit filename="include/games/snake/snake_render.h" />
 		<Unit filename="include/games/tron/tron.h" />
+		<Unit filename="include/games/tron/tron_audio.h" />
 		<Unit filename="include/games/tron/tron_internal.h" />
 		<Unit filename="include/games/tron/tron_logic.h" />
 		<Unit filename="include/games/tron/tron_render.h" />
@@ -211,6 +213,9 @@
 			<Option compilerVar="CC" />
 		</Unit>
 		<Unit filename="src/games/tron/tron.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="src/games/tron/tron_audio.c">
 			<Option compilerVar="CC" />
 		</Unit>
 		<Unit filename="src/games/tron/tron_logic.c">
