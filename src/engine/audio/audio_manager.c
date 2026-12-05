@@ -499,6 +499,7 @@ bool audio_manager_play_stream(AudioManager *manager, AudioStreamHandle stream) 
     return true;
 }
 
+// cppcheck-suppress unusedFunction
 bool audio_manager_stop_stream(AudioManager *manager, AudioStreamHandle stream){
     if (!stream_is_valid(manager, stream))
         return false;
