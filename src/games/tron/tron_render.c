@@ -226,7 +226,7 @@ void tron_render_game(
         visible_enemies = TRON_MAX_ENEMIES;
 
     for (int i = 0; i < visible_enemies; i++) {
-        Point default_direction = {0, -1};
+        Point default_direction = {0, 1};
 
         Point enemy_direction =
             get_cycle_direction(&runtime->view_enemies.enemy[i], &default_direction);
