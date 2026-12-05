@@ -28,7 +28,7 @@ typedef struct tron_runtime tron_runtime;
  * @param attempt_no Current attempt number.
  */
 void tron_render_game(
-    EngineContext *engine,
+    const EngineContext *engine,
     tron_runtime *runtime);
 
 #endif // TRON_RENDER_H

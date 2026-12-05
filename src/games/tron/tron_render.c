@@ -176,7 +176,7 @@ static void draw_cycle(
 }
 
 void tron_render_game(
-    EngineContext *engine,
+    const EngineContext *engine,
     tron_runtime *runtime
 ) {
     int board_width = TRON_WIDTH * TRON_CELL_SIZE;
