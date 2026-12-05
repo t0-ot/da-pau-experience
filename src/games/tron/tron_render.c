@@ -214,7 +214,7 @@ void tron_render_game(const EngineContext *engine, tron_runtime *runtime) {
         (Color){10, 14, 28, 255}
     );
     // Vertical grid lines
-    Color grid_color = (Color){30, 35, 4S0, 255};
+    Color grid_color = (Color){30, 35, 40, 255};
     for (int x = 0; x <= TRON_WIDTH; x++) {
         int line_x = offset_x + x * TRON_CELL_SIZE;
 
