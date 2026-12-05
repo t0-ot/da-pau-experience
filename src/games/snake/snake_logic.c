@@ -6,6 +6,8 @@
 
 void handleDeath(snake_runtime *runtime) {
     reset_entity(&runtime->snake, 2, runtime->play_width/2, runtime->play_height/2);
+
+    runtime->has_moved = false;
     runtime->last_dir_input = DIR_RIGHT;
     runtime->is_moving = false;
     runtime->normalFruitSet.pointList.amt = 1;

@@ -519,12 +519,14 @@ static void start_level_intro(tron_runtime *runtime) {
  */
 void handle_player_death(tron_runtime *runtime, int play_width) {
         runtime->enemy_distracted = 75;
-        runtime->enemy_move_timer = 0.0f,
-        runtime->enemy_move_interval = 0.20f,
-        runtime->level = 1,
+        runtime->enemy_move_timer = 0.0f;
+        runtime->enemy_move_interval = 0.20f;
+        runtime->enemy_has_moved = false;
+        runtime->level = 1;
         start_level_intro(runtime);
 
         runtime->toggle_turbo = 0;
+        runtime->has_moved = false;
         runtime->last_dir_input = DIR_UP;
         reset_entity(&runtime->player, 1, play_width / 2, 25);
         animation_player_reset(&runtime->player_explosion_player);
@@ -540,6 +542,8 @@ void handle_player_death(tron_runtime *runtime, int play_width) {
 void update_tron_player(tron_runtime *runtime) {
 
     move_entity_segments(&runtime->player, grid_dir_to_point(runtime->last_dir_input), TRON_WIDTH, TRON_HEIGHT);
+    if (!runtime->has_moved)
+        runtime->has_moved = true;
     grow_entity(&runtime->player);
     runtime->player.alive = check_seg_entity_life(&runtime->player, grid_dir_to_point(runtime->last_dir_input), TRON_WIDTH, TRON_HEIGHT);
 
@@ -558,6 +562,8 @@ void update_tron_player(tron_runtime *runtime) {
 
 void advance_tron_level(tron_runtime *runtime, int play_width) {
     runtime->view_enemies.enemy_amt = (runtime->level % 3) +1;
+    runtime->has_moved = false;
+    runtime->enemy_has_moved = false;
     runtime->level++;
     start_level_intro(runtime);
     runtime->last_dir_input = DIR_UP;

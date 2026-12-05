@@ -112,6 +112,7 @@ static ModuleInitResult tron_init(void *state, EngineContext *engine) {
     runtime->game_over = false;
     runtime->intro_cue_triggered = false;
     runtime->enemy_just_died = false;
+    runtime->has_moved = false;
 
     if (!tron_audio_init(&runtime->audio, engine->audio, runtime->resources.assets)) {
 
@@ -171,11 +172,14 @@ static ModuleActionResult tron_update(
 
         return MODULE_ACTION_CONTINUE;
     }
+
+    // Update da animations
     for (int i = 0; i < runtime->view_enemies.enemy_amt; i++) {
         if(!runtime->view_enemies.enemy[i].alive)
             animation_player_update(&runtime->enemy_explosion_player[i], delta_time);
     }
     animation_player_update(&runtime->player_explosion_player, delta_time);
+
     if (runtime->game_over) {
         tron_audio_set_active(&runtime->audio, false);
         if (runtime->is_playing_lose_sfx && !audio_manager_is_sound_playing(engine->audio, runtime->resources.tron_losing_sfx)) {
@@ -241,6 +245,8 @@ static ModuleActionResult tron_update(
             &runtime->enemy_just_died,
             runtime->view_enemies.isExploding
         );
+        if (!runtime->enemy_has_moved)
+            runtime->has_moved = true;
         if (runtime->enemy_just_died) {
             audio_manager_play_sound(engine->audio, runtime->resources.tron_explode_sfx);
             runtime->enemy_just_died = false;

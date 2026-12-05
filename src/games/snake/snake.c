@@ -76,6 +76,8 @@ static ModuleInitResult snake_init(void *state, EngineContext *engine) {
     runtime->snake.segments.points[0] = (Point){start_x-1, start_y};
     runtime->snake.segments.points[1] = (Point){start_x, start_y};
 
+    runtime->has_moved = false;
+
     runtime->snake.alive = true;
 
     runtime->last_dir_input = DIR_RIGHT;
@@ -149,16 +151,19 @@ static ModuleActionResult snake_update(void *state, const GameInput *input, floa
         runtime->move_timer -= runtime->move_interval;
 
         consume_buffer_input(&runtime->last_dir_input, runtime->buffered_dir, &runtime->buffered_dir_amt);
-
         if (!move_entity_segments(&runtime->snake, grid_dir_to_point(runtime->last_dir_input), runtime->play_width, runtime->play_height)) {
             runtime->snake.alive = false;
         }
+        runtime->has_moved = true;
         if (runtime->snake.alive) {
+            runtime->has_moved = true;
+
             if (runtime->pending_growth > 0) {
                 grow_entity(&runtime->snake);
                 runtime->pending_growth--;
-            } else
+            } else {
                 advance_entity_tail(&runtime->snake);
+            }
             int fruit_collision = collisionCheckOne(&runtime->normalFruitSet.pointList, &runtime->snake.segments, 0, runtime->snake.head);
 
             if (fruit_collision > 0) {

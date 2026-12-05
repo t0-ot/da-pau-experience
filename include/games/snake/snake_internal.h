@@ -73,6 +73,7 @@ typedef struct snake_runtime {
     bool is_moving; /**< Whether the snake has started moving. */
     bool has_won;
     bool game_over;
+    bool has_moved;
 
 } snake_runtime;
 

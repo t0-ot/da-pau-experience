@@ -88,6 +88,8 @@ typedef struct tron_runtime {
     bool intro_cue_triggered;
     bool enemy_just_died;
     bool play_explosion;
+    bool has_moved;
+    bool enemy_has_moved;
 } tron_runtime;
 
 /** @brief Initial horizontal positions of the three enemies. */

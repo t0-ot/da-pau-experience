@@ -1,5 +1,7 @@
 #include "raylib.h"
+#include "raymath.h"
 
+#include "engine/input/movement.h"
 #include "games/snake/snake_render.h"
 #include "engine/core/engine_context.h"
 #include "engine/renderer/renderer.h"
@@ -7,6 +9,16 @@
 
 #define CELL_SIZE 30
 
+
+static void draw_snake_segment(Vector2 position, Color color) {
+    DrawRectangle(
+        position.x - CELL_SIZE / 2,
+        position.y - CELL_SIZE / 2,
+        CELL_SIZE,
+        CELL_SIZE,
+        color
+    );
+}
 void snake_render_game(snake_runtime *snake_data, const EngineContext *engine) {
     int board_width = snake_data->play_width * CELL_SIZE;
     int board_height = snake_data->play_height * CELL_SIZE;
@@ -31,13 +43,38 @@ void snake_render_game(snake_runtime *snake_data, const EngineContext *engine) {
     DrawText( TextFormat("HI-SCORE: %d", snake_data->currentHiScore), panel_x+40, 270, 20, GOLD);
 
     DrawRectangle(offset_x, offset_y, board_width, board_height, (Color){20, 25, 30, 255});
+    Color grid_color = (Color){40, 45, 50, 255};
 
+    // Vertical grid lines
+    for (int x = 0; x <= snake_data->play_width; x++) {
+        int line_x = offset_x + x * CELL_SIZE;
+
+        DrawLine(
+            line_x,
+            offset_y,
+            line_x,
+            offset_y + board_height,
+            grid_color
+        );
+    }
+
+    // Horizontal grid lines
+    for (int y = 0; y <= snake_data->play_height; y++) {
+        int line_y = offset_y + y * CELL_SIZE;
+
+        DrawLine(
+            offset_x,
+            line_y,
+            offset_x + board_width,
+            line_y,
+            grid_color
+        );
+    }
     /* Draw fruit. */
     for (int i = 0; i < snake_data->normalFruitSet.pointList.amt; i++) {
         int x = offset_x + snake_data->normalFruitSet.pointList.points[i].posX * CELL_SIZE;
         int y = offset_y + snake_data->normalFruitSet.pointList.points[i].posY * CELL_SIZE;
 
-//        renderer_draw_texture(engine->assets, snake_data->texture.fruit_texture, (Rectangle){x-16, y-19, CELL_SIZE*2, CELL_SIZE*2});
         Rectangle source;
         DrawRectangle(x + 3, y + 3, CELL_SIZE - 6, CELL_SIZE - 6, RED);
         if (animation_player_get_source(&snake_data->fruit_player, &source) == ANIM_SUCCESSFUL_SOURCE) {
@@ -51,14 +88,38 @@ void snake_render_game(snake_runtime *snake_data, const EngineContext *engine) {
             );
         }
     }
+    float progress = Clamp(snake_data->move_timer / snake_data->move_interval, 0.0f, 1.0f);
+
     for (int i = 0; i < snake_data->snake.segments.amt; i++) {
         int index = (snake_data->snake.tail + i) % snake_data->snake.capacity;
-        int x = offset_x + snake_data->snake.segments.points[index].posX * CELL_SIZE;
-        int y = offset_y + snake_data->snake.segments.points[index].posY * CELL_SIZE;
 
-        Color segment_color = (index == snake_data->snake.head) ? LIME : DARKGREEN;
+        int previous_index = (index - 1 + snake_data->snake.capacity) % snake_data->snake.capacity;
 
-        DrawRectangle(x, y, CELL_SIZE, CELL_SIZE, segment_color);
+        float grid_x = snake_data->snake.segments.points[index].posX;
+        float grid_y = snake_data->snake.segments.points[index].posY;
+
+        if (snake_data->has_moved) {
+            grid_x = Lerp(
+                snake_data->snake.segments.points[previous_index].posX,
+                grid_x,
+                progress
+            );
+
+            grid_y = Lerp(
+                snake_data->snake.segments.points[previous_index].posY,
+                grid_y,
+                progress
+            );
+        }
+
+        Vector2 current = {
+            offset_x + grid_x * CELL_SIZE + CELL_SIZE / 2.0f,
+            offset_y + grid_y * CELL_SIZE + CELL_SIZE / 2.0f
+        };
+
+        Color color = (index == snake_data->snake.head) ? LIME : DARKGREEN;
+
+        draw_snake_segment(current, color);
     }
 
     DrawText("WASD / ARROWS: MOVE     ESC: MENU", panel_x, 370, 18, GRAY);
