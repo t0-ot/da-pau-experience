@@ -149,12 +149,12 @@ static void draw_cycle(
                           TRON_CELL_SIZE / 2, color);
     }
     /* 2. Draw the cycle head on top of the trail. */
-    int index_before_head = (cycle->head - 1 + cycle->capacity) % cycle->capacity;
 
     float x = cycle->segments.points[cycle->head].posX;
     float y = cycle->segments.points[cycle->head].posY;
 
     if (has_moved) {
+        int index_before_head = (cycle->head - 1 + cycle->capacity) % cycle->capacity;
         float progress = Clamp(cycle_move_timer/cycle_move_interval, 0.0f, 1.0f);
         x = Lerp(cycle->segments.points[index_before_head].posX, x, progress);
         y = Lerp(cycle->segments.points[index_before_head].posY, y, progress);

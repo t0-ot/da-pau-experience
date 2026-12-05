@@ -93,12 +93,11 @@ void snake_render_game(snake_runtime *snake_data, const EngineContext *engine) {
     for (int i = 0; i < snake_data->snake.segments.amt; i++) {
         int index = (snake_data->snake.tail + i) % snake_data->snake.capacity;
 
-        int previous_index = (index - 1 + snake_data->snake.capacity) % snake_data->snake.capacity;
-
         float grid_x = snake_data->snake.segments.points[index].posX;
         float grid_y = snake_data->snake.segments.points[index].posY;
 
         if (snake_data->has_moved) {
+            int previous_index = (index - 1 + snake_data->snake.capacity) % snake_data->snake.capacity;
             grid_x = Lerp(
                 snake_data->snake.segments.points[previous_index].posX,
                 grid_x,
