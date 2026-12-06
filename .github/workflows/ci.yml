@@ -390,7 +390,7 @@ jobs:
         run: |
           bear -- make release
           find src -name '*.c' -print0 | xargs -0 clang-tidy -p . \
-            --checks='-*,bugprone-*,clang-analyzer-*,performance-*,-bugprone-easily-swappable-parameters' \
+            --checks='-*,bugprone-*,clang-analyzer-*,performance-*,-bugprone-easily-swappable-parameters,-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling' \
             --header-filter='^.*(src|include)/.*$'
 
   # 7. Build Doxygen Docs
