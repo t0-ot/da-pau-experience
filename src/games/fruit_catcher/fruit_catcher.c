@@ -29,6 +29,7 @@ typedef struct{
     fruit_catcher_textures textures;
     Point_list fruits;
     int score;
+    int life;
     float fruit_timer;
     float fruit_interval;
     Point catcher;
@@ -47,6 +48,42 @@ static int clamp_int(int val, int min_val, int max_val) {
     if (val < min_val) return min_val;
     if (val > max_val) return max_val;
     return val;
+}
+
+static void catcher_init(void *state, EngineContext *engine) {
+    catcher_runtime *runtime = state;
+
+    runtime->textures.assets = resource_group_manager_create_group(engine->groups);
+
+    TextureLoadResult fruit = asset_manager_load_texture(engine->assets, runtime->textures.assets, "assets/apple.png");
+    TextureLoadResult badfruit = asset_manager_load_texture(engine->assets, runtime->textures.assets, "assets/bad_apple.png");
+    TextureLoadResult background = asset_manager_load_texture(engine->assets, runtime->textures.assets, "assets/background.png");
+    TextureLoadResult catcher = asset_manager_load_texture(engine->assets, runtime->textures.assets, "assets/fruit_catcher.png");
+
+    runtime->textures.fruit_texture = fruit.handle;
+    runtime->textures.bad_fruit_texture = badfruit.handle;
+    runtime->textures.background_texture = background.handle;
+    runtime->textures.fruit_catcher_texture = catcher.handle;
+
+
+    runtime->score = 0;
+    runtime->life = 5;
+    runtime->fruits.amt = 1;
+    runtime->fruits.points = calloc(runtime->fruits.amt, sizeof(Point));
+    runtime->fruit_timer = 0;
+    runtime->fruit_interval = FRUIT_SPEED;
+
+    runtime->player_move_timer = 0;
+    runtime->player_move_interval = CATCHER_MOVEMENT_SPEED;
+
+    runtime->catcher.posX = GetScreenWidth()/2 - 100;
+    runtime->catcher.posY = 650;
+
+    runtime->bad_apple_active = false;
+    runtime->bad_apple_timer = (float)(4 + rand() % 6);
+    runtime->bad_apple_run = 0.0f;
+    runtime->bad_apple_interval = FRUIT_SPEED;
+
 }
 
 static bool spawn_catcher_fruit(Point_list *fruits, int fruitNumber, int play_width, float startY) {
@@ -84,41 +121,6 @@ static bool spawn_catcher_fruit(Point_list *fruits, int fruitNumber, int play_wi
     return true;
 }
 
-static void catcher_init(void *state, EngineContext *engine) {
-    catcher_runtime *runtime = state;
-
-    runtime->textures.assets = resource_group_manager_create_group(engine->groups);
-
-    TextureLoadResult fruit = asset_manager_load_texture(engine->assets, runtime->textures.assets, "assets/apple.png");
-    TextureLoadResult badfruit = asset_manager_load_texture(engine->assets, runtime->textures.assets, "assets/bad_apple.png");
-    TextureLoadResult background = asset_manager_load_texture(engine->assets, runtime->textures.assets, "assets/background.png");
-    TextureLoadResult catcher = asset_manager_load_texture(engine->assets, runtime->textures.assets, "assets/fruit_catcher.png");
-
-    runtime->textures.fruit_texture = fruit.handle;
-    runtime->textures.bad_fruit_texture = badfruit.handle;
-    runtime->textures.background_texture = background.handle;
-    runtime->textures.fruit_catcher_texture = catcher.handle;
-
-
-    runtime->score = 0;
-    runtime->fruits.amt = 1;
-    runtime->fruits.points = calloc(runtime->fruits.amt, sizeof(Point));
-    runtime->fruit_timer = 0;
-    runtime->fruit_interval = FRUIT_SPEED;
-
-    runtime->player_move_timer = 0;
-    runtime->player_move_interval = CATCHER_MOVEMENT_SPEED;
-
-    runtime->catcher.posX = GetScreenWidth()/2 - 100;
-    runtime->catcher.posY = 650;
-
-    runtime->bad_apple_active = false;
-    runtime->bad_apple_timer = (float)(4 + rand() % 6);
-    runtime->bad_apple_run = 0.0f;
-    runtime->bad_apple_interval = FRUIT_SPEED;
-
-}
-
 static ModuleAction catcher_upd(void *state, const GameInput *input, float delta_time, EngineContext *engine) {
     catcher_runtime *runtime = state;
 
@@ -152,10 +154,12 @@ static ModuleAction catcher_upd(void *state, const GameInput *input, float delta
 
 
     for (int i = 0; i < runtime->fruits.amt; i++) {
+
+        //fruit contact to catcher, game updates
         if (CheckCollisionRecs(catcher, (Rectangle){runtime->fruits.points[i].posX, runtime->fruits.points[i].posY, 100, 100})) {
             spawn_catcher_fruit(&runtime->fruits, i, GetScreenWidth(), 0);
             runtime->score++;
-            runtime->fruit_interval += 0.005f;
+//            runtime->fruit_interval += 0.005f;
             if (runtime->score % 10 == 0 && runtime->fruits.amt < 6) {
                 runtime->fruits.amt++;
                 objectPointResize(&runtime->fruits);
@@ -164,13 +168,24 @@ static ModuleAction catcher_upd(void *state, const GameInput *input, float delta
                 spawn_catcher_fruit(&runtime->fruits, runtime->fruits.amt - 1, GetScreenWidth(), delayedY);
             }
         }
+
+        //game restart conditions
         else if (GetScreenHeight() < runtime->fruits.points[i].posY + 100) {
+
+            //life decrements if bad_apple contact to catcher or apple contact to ground
+            runtime->life -= 1;
+            spawn_catcher_fruit(&runtime->fruits, 0, GetScreenWidth(), 0);
+
+            //game restarts if life is less than or equal to zero
+            if(runtime->life <= 0){
             runtime->catcher.posX = GetScreenWidth() / 2 - 50;
             runtime->catcher.posY = 650;
             runtime->score = 0;
+            runtime->life = 3;
             runtime->fruits.amt = 1;
             objectPointResize(&runtime->fruits);
             spawn_catcher_fruit(&runtime->fruits, 0, GetScreenWidth(), 0);
+            }
         }
     }
 
@@ -195,7 +210,13 @@ static ModuleAction catcher_upd(void *state, const GameInput *input, float delta
 
 
         if (CheckCollisionRecs(catcher, bad_apple)) {
-            return MODULE_QUIT;
+            runtime->life -= 1;
+            runtime->bad_apple_active = false;
+            runtime->bad_apple.posY = -100;
+            runtime->bad_apple_timer = (float)(4 + rand() % 6);
+            if(runtime->life <= 0){
+                return MODULE_FINISHED;
+            }
         }
 
         if (runtime->bad_apple.posY > (float)GetScreenHeight()) {
@@ -212,10 +233,11 @@ static void catcher_draw(void *state, EngineContext *engine) {
     renderer_draw_texture(engine->assets, runtime->textures.background_texture, (Rectangle){30, 30, 1220, 660});
     renderer_draw_texture(engine->assets, runtime->textures.fruit_catcher_texture, (Rectangle){runtime->catcher.posX, runtime->catcher.posY, 180, 24});
     for (int i = 0; i < runtime->fruits.amt; i++)
-        renderer_draw_texture_region(engine->assets, runtime->textures.fruit_texture, (Rectangle){0, 0, 448, 448}, (Rectangle){runtime->fruits.points[i].posX, runtime->fruits.points[i].posY, 100, 100}, (Vector2){0, 0}, 0);
+    renderer_draw_texture_region(engine->assets, runtime->textures.fruit_texture, (Rectangle){0, 0, 448, 448}, (Rectangle){runtime->fruits.points[i].posX, runtime->fruits.points[i].posY, 100, 100}, (Vector2){0, 0}, 0);
     DrawText(TextFormat("Score: %d", runtime->score), GetScreenWidth()/2 - (MeasureText("Score: ", 35)/2)+300, 130, 35, WHITE);
+    DrawText(TextFormat("Life: %d", runtime->life), GetScreenWidth()/2 - (MeasureText("Life: ", 35)/2) - 300, 130, 35, GOLD);
     DrawText("Fruit Catcher", GetScreenWidth()/2 - (MeasureText("Fruit Catcher", 35)/2), 130, 35, WHITE);
-    renderer_draw_texture_region(engine->assets, runtime->textures.bad_fruit_texture, (Rectangle){0, 0, 448, 448}, (Rectangle){runtime->bad_apple.posX, runtime->bad_apple.posY, 100, 100}, (Vector2){0, 0}, 0);
+    renderer_draw_texture_region(engine->assets, runtime->textures.bad_fruit_texture, (Rectangle){0, 0, 448, 448}, (Rectangle){runtime->bad_apple.posX, runtime->bad_apple.posY, 85, 85}, (Vector2){0, 0}, 0);
 
 }
 
