@@ -56,7 +56,7 @@ static int clamp_int(int val, int min_val, int max_val) {
     return val;
 }
 
-static bool spawn_catcher_fruit(Point_list *fruits, int fruitNumber, int play_width, float startY) {
+static bool spawn_catcher_fruit(Point_list *fruits, int fruitNumber, int play_width, int startY) {
     if (!fruits || !fruits->points || fruits->amt == 0) {
         return false;
     }
@@ -86,7 +86,7 @@ static bool spawn_catcher_fruit(Point_list *fruits, int fruitNumber, int play_wi
 
     }
 
-    fruits->points[fruitNumber].posX = (float)new_x;
+    fruits->points[fruitNumber].posX = new_x;
     fruits->points[fruitNumber].posY = startY;
     return true;
 }
@@ -158,12 +158,12 @@ static ModuleActionResult catcher_upd(void *state, const GameInput *input, float
         }
     }
 
-    Rectangle catcher = {runtime->catcher.posX, runtime->catcher.posY, 200, 20};
-    Rectangle bad_apple = {runtime->bad_apple.posX, runtime->bad_apple.posY, 100, 100};
+    Rectangle catcher = {(float)runtime->catcher.posX, (float)runtime->catcher.posY, 200, 20};
+    Rectangle bad_apple = {(float)runtime->bad_apple.posX, (float)runtime->bad_apple.posY, 100, 100};
 
 
     for (int i = 0; i < runtime->fruits.amt; i++) {
-        if (CheckCollisionRecs(catcher, (Rectangle){runtime->fruits.points[i].posX, runtime->fruits.points[i].posY, 100, 100})) {
+        if (CheckCollisionRecs(catcher, (Rectangle){(float)runtime->fruits.points[i].posX, (float)runtime->fruits.points[i].posY, 100, 100})) {
             spawn_catcher_fruit(&runtime->fruits, i, GetScreenWidth(), 0);
             runtime->score++;
             if (runtime->score % 10 == 0 && runtime->fruits.amt < 6) {
@@ -173,7 +173,7 @@ static ModuleActionResult catcher_upd(void *state, const GameInput *input, float
                     return MODULE_ACTION_ERROR_ALLOCATION;
                 }
 
-                float delayedY = -360.0f * (runtime->fruits.amt - 1);
+                int delayedY = -360.0f * (runtime->fruits.amt - 1);
                 spawn_catcher_fruit(&runtime->fruits, runtime->fruits.amt - 1, GetScreenWidth(), delayedY);
             }
         }
@@ -190,20 +190,20 @@ static ModuleActionResult catcher_upd(void *state, const GameInput *input, float
         runtime->bad_apple_timer -= delta_time;
         if (runtime->bad_apple_timer <= 0.0f) {
             int width = GetScreenWidth();
-            runtime->bad_apple.posX = (float)((rand() % (width - 100)) + 1);
-            runtime->bad_apple.posY = -100.0f;
+            runtime->bad_apple.posX = (rand() % (width - 100)) + 1;
+            runtime->bad_apple.posY = -100;
             runtime->bad_apple_active = true;
             runtime->bad_apple_timer = (float)(4 + rand() % 6);
         }
     } else {
-        runtime->bad_apple.posY += 200.0f * delta_time;
+        runtime->bad_apple.posY += 200 * (int)delta_time;
 
 //        Rectangle ba_rec = {runtime->bad_apple.posX, runtime->bad_apple.posY, 100, 100, PURPLE};
         if (CheckCollisionRecs(catcher, bad_apple)) {
             return MODULE_ACTION_QUIT;
         }
 
-        if (runtime->bad_apple.posY > (float)GetScreenHeight()) {
+        if (runtime->bad_apple.posY > GetScreenHeight()) {
             runtime->bad_apple_active = false;
         }
     }
@@ -215,13 +215,13 @@ static void catcher_draw(void *state, EngineContext *engine) {
     catcher_runtime *runtime = state;
 
     renderer_draw_texture(engine->assets, runtime->textures.background_texture, (Rectangle){30, 30, 1220, 660});
-    renderer_draw_texture(engine->assets, runtime->textures.fruit_catcher_texture, (Rectangle){runtime->catcher.posX, runtime->catcher.posY, 180, 24});
+    renderer_draw_texture(engine->assets, runtime->textures.fruit_catcher_texture, (Rectangle){(float)runtime->catcher.posX, (float)runtime->catcher.posY, 180, 24});
     for (int i = 0; i < runtime->fruits.amt; i++)
-        renderer_draw_texture_region(engine->assets, runtime->textures.fruit_texture, (Rectangle){0, 0, 448, 448}, (Rectangle){runtime->fruits.points[i].posX, runtime->fruits.points[i].posY, 100, 100}, (Vector2){0, 0}, 0);
+        renderer_draw_texture_region(engine->assets, runtime->textures.fruit_texture, (Rectangle){0, 0, 448, 448}, (Rectangle){(float)runtime->fruits.points[i].posX, (float)runtime->fruits.points[i].posY, 100, 100}, (Vector2){0, 0}, 0);
     DrawText(TextFormat("Score: %d", runtime->score), GetScreenWidth()/2 - (MeasureText("Score: ", 35)/2)+300, 130, 35, WHITE);
     DrawText("Fruit Catcher", GetScreenWidth()/2 - (MeasureText("Fruit Catcher", 35)/2), 130, 35, WHITE);
 //    DrawRectangle(runtime->bad_apple.posX, runtime->bad_apple.posY, 100, 100, PURPLE);
-    renderer_draw_texture_region(engine->assets, runtime->textures.bad_fruit_texture, (Rectangle){0, 0, 448, 448}, (Rectangle){runtime->bad_apple.posX, runtime->bad_apple.posY, 100, 100}, (Vector2){100, 0}, 0);
+    renderer_draw_texture_region(engine->assets, runtime->textures.bad_fruit_texture, (Rectangle){0, 0, 448, 448}, (Rectangle){(float)runtime->bad_apple.posX, (float)runtime->bad_apple.posY, 100, 100}, (Vector2){100, 0}, 0);
 
 }
 

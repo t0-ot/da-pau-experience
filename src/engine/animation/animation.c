@@ -91,8 +91,8 @@ AnimationResult animation_player_get_source(const animation_player *player, Rect
     uint16_t column = player->current_frame % player->clip->sprite_columns;
     uint16_t row = player->current_frame / player->clip->sprite_columns;
 
-    int source_x = player->clip->start_x + column * player->clip->frame_width;
-    int source_y = player->clip->start_y + row * player->clip->frame_height;
+    float source_x = player->clip->start_x + column * player->clip->frame_width;
+    float source_y = player->clip->start_y + row * player->clip->frame_height;
 
     *source_coordinates = (Rectangle){
         .x = source_x,

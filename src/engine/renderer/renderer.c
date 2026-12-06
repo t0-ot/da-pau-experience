@@ -25,7 +25,7 @@ void renderer_begin_frame(void) {
     BeginDrawing();
     ClearBackground((Color){20, 20, 20, 255});
 
-    Rectangle border = { 10, 10, GetScreenWidth() - 20, GetScreenHeight() - 20};
+    Rectangle border = { 10, 10, (float)GetScreenWidth() - 20, (float)GetScreenHeight() - 20};
     DrawRectangleLinesEx(border, 18, PINK);
 }
 

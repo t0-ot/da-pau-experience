@@ -149,7 +149,9 @@ void frogger_render_game(const frogger_runtime *runtime) {
     DrawRectangle(panel_x + 202, 324, (int)(176.0f * margin), 12, bar_color);
 
     /* Active Buff Timers */
-    int buff_y = 352;
+    const int base_y = 352;
+    int buff_y = base_y;
+
     if (runtime->kwekkwek_timer > 0.0f) {
         DrawText(TextFormat("KWEK-KWEK (FREEZE): %.1fs", runtime->kwekkwek_timer), panel_x + 40, buff_y, 17, ORANGE);
         buff_y += 24;
@@ -158,7 +160,7 @@ void frogger_render_game(const frogger_runtime *runtime) {
         DrawText(TextFormat("FISHBALL (RIDE CARS): %.1fs", runtime->fishball_timer), panel_x + 40, buff_y, 17, SKYBLUE);
         buff_y += 24;
     }
-    if (runtime->kwekkwek_timer <= 0.0f && runtime->fishball_timer <= 0.0f) {
+    if (buff_y == base_y) {
         DrawText("BUFFS: KWEK-KWEK / FISHBALL", panel_x + 40, 355, 16, DARKGRAY);
     }
 
@@ -265,28 +267,28 @@ void frogger_render_game(const frogger_runtime *runtime) {
         DrawText(runtime->popup_text, pop_x, pop_y, 20, GOLD);
     }
     /* Game Over Overlay */
-if (runtime->game_over) {
-DrawRectangle(offset_x, offset_y, board_width, board_height, Fade(BLACK, 0.72f));
-const char *msg1 = "GAME OVER!";
-Color msg_color = RED;
-if (runtime->death_reason == DEATH_NASAGASAAN) {
-msg1 = "NASAGASAAN!";
-msg_color = RED;
-} else if (runtime->death_reason == DEATH_NALUNOD) {
-msg1 = "NALUNOD!";
-msg_color = SKYBLUE;
-} else if (runtime->death_reason == DEATH_NADAPA) {
-msg1 = "NADAPA!";
-msg_color = ORANGE;
-}
-const char *msg2 = "PRESS ENTER / SPACE TO RETRY";
-int w1 = MeasureText(msg1, 36);
-int w2 = MeasureText(msg2, 18);
-int x1 = offset_x + (board_width - w1) / 2;
-int x2 = offset_x + (board_width - w2) / 2;
-DrawText(msg1, x1, offset_y + board_height / 2 - 30, 36, msg_color);
-DrawText(msg2, x2, offset_y + board_height / 2 + 18, 18, WHITE);
-}
-EndScissorMode();
-DrawText("WASD / ARROWS: MOVE     Q: MENU     ESC: QUIT", panel_x, 435, 18, GRAY);
+    if (runtime->game_over) {
+        DrawRectangle(offset_x, offset_y, board_width, board_height, Fade(BLACK, 0.72f));
+        const char *msg1 = "GAME OVER!";
+        Color msg_color = RED;
+        if (runtime->death_reason == DEATH_NASAGASAAN) {
+            msg1 = "NASAGASAAN!";
+            msg_color = RED;
+        } else if (runtime->death_reason == DEATH_NALUNOD) {
+            msg1 = "NALUNOD!";
+            msg_color = SKYBLUE;
+        } else if (runtime->death_reason == DEATH_NADAPA) {
+            msg1 = "NADAPA!";
+            msg_color = ORANGE;
+        }
+        const char *msg2 = "PRESS ENTER / SPACE TO RETRY";
+        int w1 = MeasureText(msg1, 36);
+        int w2 = MeasureText(msg2, 18);
+        int x1 = offset_x + (board_width - w1) / 2;
+        int x2 = offset_x + (board_width - w2) / 2;
+        DrawText(msg1, x1, offset_y + board_height / 2 - 30, 36, msg_color);
+        DrawText(msg2, x2, offset_y + board_height / 2 + 18, 18, WHITE);
+    }
+    EndScissorMode();
+    DrawText("WASD / ARROWS: MOVE     Q: MENU     ESC: QUIT", panel_x, 435, 18, GRAY);
 }

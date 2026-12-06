@@ -50,6 +50,24 @@ static Point get_cycle_direction(
     return *fallback;
 }
 
+static inline Vector2 grid_to_screen(int offset_x, int offset_y, float grid_x, float grid_y) {
+    return (Vector2){
+        offset_x + grid_x * TRON_CELL_SIZE,
+        offset_y + grid_y * TRON_CELL_SIZE
+    };
+}
+static void draw_trail_arm(int cell_x, int cell_y, int center, int dx, int dy, Color color) {
+    const int half = TRON_CELL_SIZE / 2;
+
+    if (dx < 0)
+        DrawRectangle(cell_x, cell_y + center, half, TRON_TRAIL_THICKNESS, color);
+    else if (dx > 0)
+        DrawRectangle(cell_x + half, cell_y + center, half, TRON_TRAIL_THICKNESS, color);
+    else if (dy < 0)
+        DrawRectangle(cell_x + center, cell_y, TRON_TRAIL_THICKNESS, half, color);
+    else if (dy > 0)
+        DrawRectangle(cell_x + center, cell_y + half, TRON_TRAIL_THICKNESS, half, color);
+}
 /*
  * Draw an individual lightcycle and its trail.
  */
@@ -83,14 +101,12 @@ static void draw_cycle(
             continue;
 
         Point current = cycle->segments.points[index];
-
-        int x = offset_x + current.posX * TRON_CELL_SIZE;
-        int y = offset_y + current.posY * TRON_CELL_SIZE;
+        Vector2 trail_coord = grid_to_screen(offset_x, offset_y, (float)current.posX, (float)current.posY);
 
         /* Draw the center of the segment. */
         DrawRectangle(
-            x + center,
-            y + center,
+            trail_coord.x + center,
+            trail_coord.y + center,
             TRON_TRAIL_THICKNESS,
             TRON_TRAIL_THICKNESS,
             color
@@ -99,75 +115,33 @@ static void draw_cycle(
         /* Connect to the previous segment, if one exists. */
         if (i > 0) {
             int previous_index = (cycle->tail + i - 1) % cycle->capacity;
-
             Point previous = cycle->segments.points[previous_index];
-
-            int previous_dx = previous.posX - current.posX;
-            int previous_dy = previous.posY - current.posY;
-
-            if (previous_dx < 0)
-                DrawRectangle(x, y + center,
-                              TRON_CELL_SIZE / 2,
-                              TRON_TRAIL_THICKNESS, color);
-            else if (previous_dx > 0)
-                DrawRectangle(x + TRON_CELL_SIZE / 2, y + center,
-                              TRON_CELL_SIZE / 2,
-                              TRON_TRAIL_THICKNESS, color);
-            else if (previous_dy < 0)
-                DrawRectangle(x + center, y,
-                              TRON_TRAIL_THICKNESS,
-                              TRON_CELL_SIZE / 2, color);
-            else if (previous_dy > 0)
-                DrawRectangle(x + center, y + TRON_CELL_SIZE / 2,
-                              TRON_TRAIL_THICKNESS,
-                              TRON_CELL_SIZE / 2, color);
+            draw_trail_arm(trail_coord.x, trail_coord.y, center, previous.posX - current.posX, previous.posY - current.posY, color);
         }
 
-        /* Connect to the next segment, including the head. */
         int next_index = (cycle->tail + i + 1) % cycle->capacity;
-
         Point next = cycle->segments.points[next_index];
-
-        int next_dx = next.posX - current.posX;
-        int next_dy = next.posY - current.posY;
-
-        if (next_dx < 0)
-            DrawRectangle(x, y + center,
-                          TRON_CELL_SIZE / 2,
-                          TRON_TRAIL_THICKNESS, color);
-        else if (next_dx > 0)
-            DrawRectangle(x + TRON_CELL_SIZE / 2, y + center,
-                          TRON_CELL_SIZE / 2,
-                          TRON_TRAIL_THICKNESS, color);
-        else if (next_dy < 0)
-            DrawRectangle(x + center, y,
-                          TRON_TRAIL_THICKNESS,
-                          TRON_CELL_SIZE / 2, color);
-        else if (next_dy > 0)
-            DrawRectangle(x + center, y + TRON_CELL_SIZE / 2,
-                          TRON_TRAIL_THICKNESS,
-                          TRON_CELL_SIZE / 2, color);
+        draw_trail_arm(trail_coord.x, trail_coord.y, center, next.posX - current.posX, next.posY - current.posY, color);
     }
     /* 2. Draw the cycle head on top of the trail. */
 
-    float x = cycle->segments.points[cycle->head].posX;
-    float y = cycle->segments.points[cycle->head].posY;
+    float x = (float)cycle->segments.points[cycle->head].posX;
+    float y = (float)cycle->segments.points[cycle->head].posY;
 
     if (has_moved) {
         int index_before_head = (cycle->head - 1 + cycle->capacity) % cycle->capacity;
         float progress = Clamp(cycle_move_timer/cycle_move_interval, 0.0f, 1.0f);
-        x = Lerp(cycle->segments.points[index_before_head].posX, x, progress);
-        y = Lerp(cycle->segments.points[index_before_head].posY, y, progress);
+        x = Lerp((float)cycle->segments.points[index_before_head].posX, x, progress);
+        y = Lerp((float)cycle->segments.points[index_before_head].posY, y, progress);
     }
 
-    x = offset_x + x * TRON_CELL_SIZE;
-    y = offset_y + y * TRON_CELL_SIZE;
+    Vector2 head_pos = grid_to_screen(offset_x, offset_y, x, y);
 
     Rectangle destination_pos = {
-        x + TRON_CELL_SIZE / 2,
-        y + TRON_CELL_SIZE / 2,
-        TRON_CELL_SIZE * 2,
-        TRON_CELL_SIZE * 2
+        head_pos.x + TRON_CELL_SIZE / 2.0f,
+        head_pos.y + TRON_CELL_SIZE / 2.0f,
+        TRON_CELL_SIZE * 2.0f,
+        TRON_CELL_SIZE * 2.0f
     };
 
     float rotation = atan2f((float)dy, (float)dx) * (180.0f / PI) + 90.0f;
@@ -179,6 +153,31 @@ static void draw_cycle(
         destination_pos,
         cycle_origin,
         rotation
+    );
+}
+
+static void draw_explosion(
+    const EngineContext *engine,
+    TextureHandle texture,
+    animation_player *player,
+    const Segmented_entity *cycle,
+    int offset_x,
+    int offset_y
+) {
+    Rectangle source;
+    if (animation_player_get_source(player, &source) != ANIM_SUCCESSFUL_SOURCE)
+        return;
+
+    Point head = cycle->segments.points[cycle->head];
+    Vector2 pos = grid_to_screen(offset_x, offset_y, (float)head.posX, (float)head.posY);
+
+    renderer_draw_texture_region(
+        engine->assets,
+        texture,
+        source,
+        (Rectangle){pos.x, pos.y, TRON_CELL_SIZE * 5, TRON_CELL_SIZE * 5},
+        (Vector2){24, 24},
+        0.0f
     );
 }
 
@@ -274,25 +273,8 @@ void tron_render_game(const EngineContext *engine, tron_runtime *runtime) {
                 runtime->enemy_move_interval,
                 runtime->enemy_has_moved
             );
-        } else if (runtime->view_enemies.isExploding[i]) {
-            Rectangle source;
-            if (animation_player_get_source(&runtime->enemy_explosion_player[i], &source) == ANIM_SUCCESSFUL_SOURCE) {
-                renderer_draw_texture_region(
-                    engine->assets,
-                    runtime->resources.explosion_texture,
-                    source,
-                    (Rectangle){
-                        offset_x +runtime->view_enemies.enemy[i].segments.points[runtime->view_enemies.enemy[i].head].posX * TRON_CELL_SIZE,
-                        offset_y + runtime->view_enemies.enemy[i].segments.points[runtime->view_enemies.enemy[i].head].posY * TRON_CELL_SIZE,
-                        TRON_CELL_SIZE*5,
-                        TRON_CELL_SIZE*5
-                    },
-                    (Vector2){24, 24},
-                    0.0f
-                );
-            }
-        }
-
+        } else if (runtime->view_enemies.isExploding[i])
+            draw_explosion(engine, runtime->resources.explosion_texture, &runtime->enemy_explosion_player[i], &runtime->view_enemies.enemy[i], offset_x, offset_y);
     }
 
     /* 2. Draw player on top. */
@@ -311,22 +293,8 @@ void tron_render_game(const EngineContext *engine, tron_runtime *runtime) {
             runtime->move_interval,
             runtime->has_moved
         );
-    } else {
-            Rectangle source;
-            if (animation_player_get_source(&runtime->player_explosion_player, &source) == ANIM_SUCCESSFUL_SOURCE) {
-                renderer_draw_texture_region(
-                    engine->assets,
-                    runtime->resources.explosion_texture,
-                    source,
-                    (Rectangle){offset_x + runtime->player.segments.points[runtime->player.head].posX * TRON_CELL_SIZE,
-                        offset_y + runtime->player.segments.points[runtime->player.head].posY * TRON_CELL_SIZE,
-                        TRON_CELL_SIZE*5, TRON_CELL_SIZE*5
-                    },
-                    (Vector2){24, 24},
-                    0.0f
-                );
-            }
-        }
+    } else
+        draw_explosion(engine, runtime->resources.explosion_texture, &runtime->player_explosion_player, &runtime->player, offset_x, offset_y);
 
     if (runtime->level_starting) {
         const char *intro = get_level_name(runtime->level);

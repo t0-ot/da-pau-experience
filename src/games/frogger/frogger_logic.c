@@ -196,8 +196,8 @@ static void spawn_guaranteed_buff(frogger_runtime *runtime) {
     }
 
     runtime->active_pickup_type = (rand() % 2 == 0) ? PICKUP_KWEKKWEK : PICKUP_FISHBALL;
-    runtime->active_pickup_row = target_row;
-    runtime->active_pickup_col = col;
+    runtime->active_pickup_row = (int16_t)target_row;
+    runtime->active_pickup_col = (int16_t)col;
 }
 
 /**
