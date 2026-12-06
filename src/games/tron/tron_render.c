@@ -159,7 +159,7 @@ static void draw_cycle(
 static void draw_explosion(
     const EngineContext *engine,
     TextureHandle texture,
-    animation_player *player,
+    const animation_player *player,
     const Segmented_entity *cycle,
     int offset_x,
     int offset_y
