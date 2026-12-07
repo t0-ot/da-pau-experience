@@ -157,7 +157,7 @@ static ModuleActionResult tron_update(
         runtime->intro_cue_elapsed += delta_time;
         while (runtime->intro_cue_hit_count < TRON_START_CUE_HIT_COUNT) {
             float hit_time = TRON_START_CUE_FIRST_HIT +
-                runtime->intro_cue_hit_count * TRON_START_CUE_HIT_GAP;
+                (float)runtime->intro_cue_hit_count * TRON_START_CUE_HIT_GAP;
             if (runtime->intro_cue_elapsed < hit_time)
                 break;
             audio_manager_play_sound(engine->audio, runtime->resources.tron_dun_sfx);

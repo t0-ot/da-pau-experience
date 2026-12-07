@@ -60,13 +60,13 @@ static void draw_trail_arm(float cell_x, float cell_y, int center, int dx, int d
     const int half = TRON_CELL_SIZE / 2;
 
     if (dx < 0)
-        DrawRectangle(cell_x, cell_y + center, half, TRON_TRAIL_THICKNESS, color);
+        DrawRectangleV((Vector2){cell_x, cell_y + (float)center}, (Vector2){(float)half, TRON_TRAIL_THICKNESS}, color);
     else if (dx > 0)
-        DrawRectangle(cell_x + half, cell_y + center, half, TRON_TRAIL_THICKNESS, color);
+        DrawRectangleV((Vector2){cell_x + (float)half, cell_y + (float)center}, (Vector2){(float)half, TRON_TRAIL_THICKNESS}, color);
     else if (dy < 0)
-        DrawRectangle(cell_x + center, cell_y, TRON_TRAIL_THICKNESS, half, color);
+        DrawRectangleV((Vector2){cell_x + (float)center, cell_y}, (Vector2){TRON_TRAIL_THICKNESS, (float)half}, color);
     else if (dy > 0)
-        DrawRectangle(cell_x + center, cell_y + half, TRON_TRAIL_THICKNESS, half, color);
+        DrawRectangleV((Vector2){cell_x + (float)center, cell_y + (float)half}, (Vector2){TRON_TRAIL_THICKNESS, (float)half}, color);
 }
 /*
  * Draw an individual lightcycle and its trail.
@@ -102,7 +102,7 @@ static void draw_cycle(
 
         Point current = cycle->segments.points[index];
         Vector2 trail_coord = grid_to_screen(offset_x, offset_y, (float)current.posX, (float)current.posY);
-        Vector2 centered_coord = { trail_coord.x + center, trail_coord.y + center };
+        Vector2 centered_coord = { trail_coord.x + (float)center, trail_coord.y + (float)center };
 
         /* Draw the center of the segment. */
         DrawRectangleV(
