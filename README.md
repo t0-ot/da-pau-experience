@@ -1,6 +1,14 @@
 # Da Pau Launching Experience 🎮
 > An Unbeaten Launching Experience
 
+![Language](https://img.shields.io/badge/Language-C-A8B9CC?style=for-the-badge&logo=c&logoColor=white)
+&nbsp;&nbsp;
+![Library](https://img.shields.io/badge/Made_with-raylib-000000?style=for-the-badge&logo=raylib&logoColor=white)
+&nbsp;&nbsp;
+![Build Status](https://img.shields.io/github/actions/workflow/status/t0-ot/da-pau-experience/ci.yml?style=for-the-badge)
+
+
+
 **Da-Pau** is a modular multi-game application written in C, built around a shared game-engine architecture. What started as a simple terminal-based Snake game and a way to practice C programming has gradually evolved into a unified application where multiple games can be launched and played through a single interface.
 
 The project serves both as a fun side project and an ongoing exploration of game development, software architecture, the C programming language, and our schools final machine problem output.
@@ -25,7 +33,8 @@ The goal is to create a cohesive gaming experience while keeping the architectur
 - **Input System** – Shared input handling and movement utilities.
 - **Game Module System** – A common interface for initializing, updating, rendering, and cleaning up individual games.
 - **Storage System** – Persistent storage utilities, including high-score management.
-- **Animation System** – A developing animation subsystem for spritesheet-based animations.
+- **Animation System** – An animation subsystem for spritesheet-based animations.
+- **Sound System** - A sound subsystem for loading music, soundfx, and generating audio streams.
 
 ### Games
 - Multiple independently developed games integrated into one application.
