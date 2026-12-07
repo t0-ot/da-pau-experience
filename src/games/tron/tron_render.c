@@ -52,11 +52,11 @@ static Point get_cycle_direction(
 
 static inline Vector2 grid_to_screen(int offset_x, int offset_y, float grid_x, float grid_y) {
     return (Vector2){
-        offset_x + grid_x * TRON_CELL_SIZE,
-        offset_y + grid_y * TRON_CELL_SIZE
+        (float)offset_x + grid_x * TRON_CELL_SIZE,
+        (float)offset_y + grid_y * TRON_CELL_SIZE
     };
 }
-static void draw_trail_arm(int cell_x, int cell_y, int center, int dx, int dy, Color color) {
+static void draw_trail_arm(float cell_x, float cell_y, int center, int dx, int dy, Color color) {
     const int half = TRON_CELL_SIZE / 2;
 
     if (dx < 0)
@@ -102,13 +102,12 @@ static void draw_cycle(
 
         Point current = cycle->segments.points[index];
         Vector2 trail_coord = grid_to_screen(offset_x, offset_y, (float)current.posX, (float)current.posY);
+        Vector2 centered_coord = { trail_coord.x + center, trail_coord.y + center };
 
         /* Draw the center of the segment. */
-        DrawRectangle(
-            trail_coord.x + center,
-            trail_coord.y + center,
-            TRON_TRAIL_THICKNESS,
-            TRON_TRAIL_THICKNESS,
+        DrawRectangleV(
+            centered_coord,
+            (Vector2){TRON_TRAIL_THICKNESS, TRON_TRAIL_THICKNESS},
             color
         );
 

@@ -173,7 +173,7 @@ static ModuleActionResult catcher_upd(void *state, const GameInput *input, float
                     return MODULE_ACTION_ERROR_ALLOCATION;
                 }
 
-                int delayedY = -360.0f * (runtime->fruits.amt - 1);
+                int delayedY = -360 * (runtime->fruits.amt - 1);
                 spawn_catcher_fruit(&runtime->fruits, runtime->fruits.amt - 1, GetScreenWidth(), delayedY);
             }
         }

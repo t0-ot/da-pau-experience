@@ -11,8 +11,8 @@
 
 static inline Vector2 grid_to_screen(int offset_x, int offset_y, float grid_x, float grid_y) {
     return (Vector2){
-        offset_x + grid_x * CELL_SIZE,
-        offset_y + grid_y * CELL_SIZE
+        (float)offset_x + grid_x * CELL_SIZE,
+        (float)offset_y + grid_y * CELL_SIZE
     };
 }
 
@@ -69,39 +69,44 @@ void snake_render_game(snake_runtime *snake_data, const EngineContext *engine) {
     }
     /* Draw fruit. */
     for (int i = 0; i < snake_data->normalFruitSet.pointList.amt; i++) {
-        Vector2 fruit_screen_coord = grid_to_screen(offset_x, offset_y, snake_data->normalFruitSet.pointList.points[i].posX, snake_data->normalFruitSet.pointList.points[i].posY);
+        Vector2 fruit_screen_coord = grid_to_screen(offset_x, offset_y, (float)snake_data->normalFruitSet.pointList.points[i].posX, (float)snake_data->normalFruitSet.pointList.points[i].posY);
 
         Rectangle source;
         if (animation_player_get_source(&snake_data->fruit_player, &source) == ANIM_SUCCESSFUL_SOURCE) {
+            fruit_screen_coord.x -= 16;
+            fruit_screen_coord.y -= 19;
             renderer_draw_texture_region(
                 engine->assets,
                 snake_data->resources.fruit_texture,
                 source,
-                (Rectangle){fruit_screen_coord.x-16, fruit_screen_coord.y-19, CELL_SIZE*2, CELL_SIZE*2},
+                (Rectangle){fruit_screen_coord.x, fruit_screen_coord.y, CELL_SIZE*2, CELL_SIZE*2},
                 (Vector2){0, 0},
                 0.0f
             );
-        } else
-            DrawRectangle(fruit_screen_coord.x + 3, fruit_screen_coord.y + 3, CELL_SIZE - 6, CELL_SIZE - 6, RED);
+        } else {
+            fruit_screen_coord.x += 3.0f;
+            fruit_screen_coord.y += 3.0f;
+            DrawRectangleV(fruit_screen_coord, (Vector2){CELL_SIZE - 6, CELL_SIZE - 6}, RED);
+        }
     }
     float progress = Clamp(snake_data->move_timer / snake_data->move_interval, 0.0f, 1.0f);
 
     for (int i = 0; i < snake_data->snake.segments.amt; i++) {
         int index = (snake_data->snake.tail + i) % snake_data->snake.capacity;
 
-        float grid_x = snake_data->snake.segments.points[index].posX;
-        float grid_y = snake_data->snake.segments.points[index].posY;
+        float grid_x = (float)snake_data->snake.segments.points[index].posX;
+        float grid_y = (float)snake_data->snake.segments.points[index].posY;
 
         if (snake_data->has_moved && !snake_data->game_over && !snake_data->has_won) {
             int previous_index = (index - 1 + snake_data->snake.capacity) % snake_data->snake.capacity;
             grid_x = Lerp(
-                snake_data->snake.segments.points[previous_index].posX,
+                (float)snake_data->snake.segments.points[previous_index].posX,
                 grid_x,
                 progress
             );
 
             grid_y = Lerp(
-                snake_data->snake.segments.points[previous_index].posY,
+                (float)snake_data->snake.segments.points[previous_index].posY,
                 grid_y,
                 progress
             );
