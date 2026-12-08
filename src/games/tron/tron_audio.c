@@ -143,6 +143,7 @@ static float tron_step_pitch(TronAudio *audio, float dt, float turbo_target) {
 
 static void tron_handle_requests(TronAudio *audio) {
     if (atomic_exchange_explicit(&audio->start_sequence_requested, false, memory_order_acq_rel)) {
+        audio->turbo_amount = 0.0f;
         audio->phase         = 0.0f;
         audio->frequency     = PITCH_START_HZ;
         audio->elapsed       = 0.0f;
@@ -252,8 +253,10 @@ void tron_audio_set_active(TronAudio *audio, bool active) {
 }
 
 void tron_audio_start_sequence(TronAudio *audio) {
-    if (audio != NULL)
+    if (audio != NULL) {
+        atomic_store_explicit(&audio->turbo_requested, false, memory_order_release);
         atomic_store_explicit(&audio->start_sequence_requested, true, memory_order_release);
+    }
 }
 
 void tron_audio_request_turn(TronAudio *audio) {
