@@ -14,7 +14,6 @@
 
 #define TRON_CELL_SIZE 20
 #define TRON_TRAIL_THICKNESS 8
-#define TRON_MAX_ENEMIES 3
 
 static const Color ENEMY_COLORS[] = {
     GOLD,
@@ -196,6 +195,29 @@ void tron_render_game(const EngineContext *engine, tron_runtime *runtime) {
         45, 120, 18, runtime->toggle_turbo ? GREEN : GRAY
     );
 
+    DrawText(
+        TextFormat("Attempt No: %d", runtime->attempt_number),
+        45, 145, 20, WHITE
+    );
+
+    for (int i = 0; i < NUMBER_OF_LIVES; i++) {
+        if (runtime->life_motion[i].is_removed)
+            continue;
+
+        Rectangle source;
+
+        if (animation_player_get_source(&runtime->life_indicators[i], &source) == ANIM_SUCCESSFUL_SOURCE) {
+            renderer_draw_texture_region(
+                engine->assets,
+                runtime->resources.life_indicator,
+                source,
+                (Rectangle){45 + (65 * i), runtime->life_motion[i].y, 64, 64},
+                (Vector2){0, 0},
+                0.0f
+            );
+        }
+    }
+
     DrawRectangle(
         offset_x - 3,
         offset_y - 3,
@@ -307,11 +329,6 @@ void tron_render_game(const EngineContext *engine, tron_runtime *runtime) {
             RAYWHITE
         );
     }
-
-    DrawText(
-        TextFormat("Attempt No: %d", runtime->attempt_number),
-        45, 200, 20, WHITE
-    );
 
     DrawText(
         "WASD / ARROWS: MOVE     E: TURBO     ESC: MENU",

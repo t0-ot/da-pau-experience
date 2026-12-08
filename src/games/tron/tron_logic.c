@@ -518,25 +518,33 @@ static void start_level_intro(tron_runtime *runtime) {
  * @param play_width Width of the playable area in grid cells.
  */
 void handle_player_death(tron_runtime *runtime, int play_width) {
-        runtime->enemy_distracted = 75;
-        runtime->enemy_move_timer = 0.0f;
-        runtime->enemy_move_interval = 0.20f;
-        runtime->enemy_has_moved = false;
-        runtime->level = 1;
-        start_level_intro(runtime);
+    runtime->enemy_distracted = 75;
+    runtime->enemy_move_timer = 0.0f;
+    runtime->enemy_move_interval = 0.20f;
+    runtime->enemy_has_moved = false;
+    runtime->level = 1;
+    start_level_intro(runtime);
 
-        runtime->toggle_turbo = 0;
-        runtime->has_moved = false;
-        runtime->last_dir_input = DIR_UP;
-        reset_entity(&runtime->player, 1, play_width / 2, 25);
-        animation_player_reset(&runtime->player_explosion_player);
+    runtime->toggle_turbo = 0;
+    runtime->has_moved = false;
+    runtime->enemy_just_died = false;
+    runtime->last_dir_input = DIR_UP;
+    runtime->move_timer = 0.0f;
+    runtime->buffered_dir_amt = 0;
 
-        for (int i = 0; i < runtime->view_enemies.enemy_amt; i++) {
-            runtime->view_enemies.enemy[i].alive = 1;
-            reset_entity(&runtime->view_enemies.enemy[i], 1, enemy_start_x[i], enemy_start_y[i]);
-            animation_player_reset(&runtime->enemy_explosion_player[i]);
-        }
-        runtime->view_enemies.enemy_amt = 1;
+    for (int i = 0; i < MAX_INPUT_BUFFER; i++)
+        runtime->buffered_dir[i] = DIR_NONE;
+
+    reset_entity(&runtime->player, 1, play_width / 2, 25);
+    animation_player_reset(&runtime->player_explosion_player);
+
+    for (int i = 0; i < runtime->view_enemies.enemy_amt; i++) {
+        runtime->view_enemies.enemy[i].alive = 1;
+        runtime->view_enemies.isExploding[i] = false;
+        reset_entity(&runtime->view_enemies.enemy[i], 1, enemy_start_x[i], enemy_start_y[i]);
+        animation_player_reset(&runtime->enemy_explosion_player[i]);
+    }
+    runtime->view_enemies.enemy_amt = 1;
 }
 
 void update_tron_player(tron_runtime *runtime) {
@@ -552,11 +560,6 @@ void update_tron_player(tron_runtime *runtime) {
 
         if (collision)
             runtime->player.alive = 0;
-    }
-
-    if (!runtime->player.alive) {
-        runtime->game_over = true;
-        runtime->is_playing_lose_sfx = true;
     }
 }
 
