@@ -96,7 +96,7 @@ typedef struct {
 } UIContainerStyle;
 
 void ui_manager_begin_root(
-    UIManager *ui,
+    const UIManager *ui,
     UIContainerStyle style
 );
 
@@ -106,10 +106,10 @@ void ui_manager_begin_container(
     UIContainerStyle style
 );
 
-void ui_manager_end_container(UIManager *ui);
+void ui_manager_end_container(const UIManager *ui);
 
 void ui_manager_text(
-    UIManager *ui,
+    const UIManager *ui,
     const char *text,
     UITextStyle style
 );

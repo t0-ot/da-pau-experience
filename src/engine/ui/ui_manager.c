@@ -155,7 +155,7 @@ static Clay_Dimensions ui_measure_text(
 }
 
 void ui_manager_text(
-    UIManager *ui,
+    const UIManager *ui,
     const char *text,
     UITextStyle style
 ) {
@@ -309,7 +309,7 @@ void ui_manager_begin_frame(UIManager *ui, const GameInput *input) {
 }
 
 void ui_manager_begin_root(
-    UIManager *ui,
+    const UIManager *ui,
     UIContainerStyle style
 ) {
     if (!ui) {
@@ -355,7 +355,7 @@ void ui_manager_draw(UIManager *ui) {
         switch (command->commandType) {
             case CLAY_RENDER_COMMAND_TYPE_RECTANGLE: {
                 Clay_BoundingBox bounds = command->boundingBox;
-                Clay_RectangleRenderData *data = &command->renderData.rectangle;
+                const Clay_RectangleRenderData *data = &command->renderData.rectangle;
 
                 DrawRectangleRounded(
                     (Rectangle){bounds.x,
@@ -406,7 +406,7 @@ void ui_manager_draw(UIManager *ui) {
             case CLAY_RENDER_COMMAND_TYPE_IMAGE: {
                 Clay_BoundingBox bounds = command->boundingBox;
 
-                UIImageData *data = command->renderData.image.imageData;
+                const UIImageData *data = command->renderData.image.imageData;
 
                 if (!data) {
                     break;
@@ -504,7 +504,7 @@ void ui_manager_begin_container(
     });
 }
 
-void ui_manager_end_container(UIManager *ui) {
+void ui_manager_end_container(const UIManager *ui) {
     if (!ui) return;
 
     Clay__CloseElement();
@@ -541,7 +541,7 @@ void ui_manager_texture(
 
     bool is_fallback = false;
 
-    TextureResource *resource = asset_manager_resolve_texture(
+    const TextureResource *resource = asset_manager_resolve_texture(
         ui->assets,
         texture,
         &is_fallback
@@ -732,7 +732,7 @@ UIButtonStyle ui_manager_default_button_style(void) {
 }
 
 static TextureResource *ui_resolve_button_texture(
-    UIManager *ui,
+    const UIManager *ui,
     UIButtonStyle style,
     bool hovered,
     bool pressed,
@@ -802,7 +802,7 @@ UIButtonResult ui_manager_button(UIManager *ui, const char *id, const char *labe
 
     TextureHandle selected_texture = TEXTURE_HANDLE_INVALID;
 
-    TextureResource *texture_resource = ui_resolve_button_texture(
+    const TextureResource *texture_resource = ui_resolve_button_texture(
         ui,
         style,
         hovered,
