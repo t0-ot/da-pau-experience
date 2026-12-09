@@ -529,7 +529,7 @@ static UIImageData *ui_create_image_data(
 
     return data;
 }
-
+// cppcheck-suppress unusedFunction
 void ui_manager_texture(
     UIManager *ui,
     TextureHandle texture,
@@ -620,7 +620,7 @@ void ui_manager_texture(
         }
     }) {}
 }
-
+// cppcheck-suppress unusedFunction
 void ui_manager_texture_region(
     UIManager *ui,
     TextureHandle texture,

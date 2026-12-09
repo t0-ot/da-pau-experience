@@ -200,6 +200,8 @@ static void menu_draw(void *state, EngineContext *engine) {
     if (runtime == NULL)
         return;
 
+    const int screen_height = GetScreenHeight();
+
     const char *title = MODULE_NAME;
     const int title_size = 48;
 
