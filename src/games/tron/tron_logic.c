@@ -522,7 +522,6 @@ void handle_player_death(tron_runtime *runtime, int play_width) {
     runtime->enemy_move_timer = 0.0f;
     runtime->enemy_move_interval = 0.20f;
     runtime->enemy_has_moved = false;
-    runtime->level = 1;
     start_level_intro(runtime);
 
     runtime->toggle_turbo = 0;
