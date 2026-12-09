@@ -40,12 +40,15 @@ typedef struct {
     Point bad_apple; /**< Current hazard position. */
 
     int score; /**< Current score. */
+    int life; /**< Remaining lives. */
 
     float fruit_timer; /**< Time accumulated toward the next fruit movement. */
     float fruit_interval; /**< Time between fruit movement steps. */
     float player_move_timer; /**< Time accumulated toward player movement. */
     float player_move_interval; /**< Time between player movement steps. */
     float bad_apple_timer; /**< Time remaining before the next hazard appears. */
+    float bad_apple_run; /**< Time accumulated toward the next hazard movement. */
+    float bad_apple_interval; /**< Time between hazard movement steps. */
 
     bool bad_apple_active; /**< Whether the hazard is currently falling. */
 } catcher_runtime;
@@ -108,6 +111,7 @@ static ModuleInitResult catcher_init(void *state, EngineContext *engine) {
 
 
     runtime->score = 0;
+    runtime->life = 5;
     runtime->fruits.amt = 1;
     runtime->fruits.points = calloc(runtime->fruits.amt, sizeof(Point));
 
@@ -126,6 +130,8 @@ static ModuleInitResult catcher_init(void *state, EngineContext *engine) {
 
     runtime->bad_apple_active = false;
     runtime->bad_apple_timer = (float)(4 + rand() % 6);
+    runtime->bad_apple_run = 0.0f;
+    runtime->bad_apple_interval = FRUIT_SPEED;
 
     return MODULE_INIT_SUCCESS;
 }
@@ -159,8 +165,6 @@ static ModuleActionResult catcher_upd(void *state, const GameInput *input, float
     }
 
     Rectangle catcher = {(float)runtime->catcher.posX, (float)runtime->catcher.posY, 200, 20};
-    Rectangle bad_apple = {(float)runtime->bad_apple.posX, (float)runtime->bad_apple.posY, 100, 100};
-
 
     for (int i = 0; i < runtime->fruits.amt; i++) {
         if (CheckCollisionRecs(catcher, (Rectangle){(float)runtime->fruits.points[i].posX, (float)runtime->fruits.points[i].posY, 100, 100})) {
@@ -176,13 +180,18 @@ static ModuleActionResult catcher_upd(void *state, const GameInput *input, float
                 int delayedY = -360 * (runtime->fruits.amt - 1);
                 spawn_catcher_fruit(&runtime->fruits, runtime->fruits.amt - 1, GetScreenWidth(), delayedY);
             }
-        }
-        else if (GetScreenHeight() < runtime->fruits.points[i].posY + 100) {
-            runtime->catcher.posX = GetScreenWidth() / 2 - 50;
-            runtime->catcher.posY = 650;
-            runtime->score = 0;
-            runtime->fruits.amt = 1;
-            spawn_catcher_fruit(&runtime->fruits, 0, GetScreenWidth(), 0);
+        } else if (GetScreenHeight() < runtime->fruits.points[i].posY + 100) {
+            runtime->life -= 1;
+            spawn_catcher_fruit(&runtime->fruits, i, GetScreenWidth(), 0);
+
+            if (runtime->life <= 0) {
+                runtime->catcher.posX = GetScreenWidth() / 2 - 100;
+                runtime->catcher.posY = 650;
+                runtime->score = 0;
+                runtime->life = 5;
+                runtime->fruits.amt = 1;
+                spawn_catcher_fruit(&runtime->fruits, 0, GetScreenWidth(), 0);
+            }
         }
     }
 
@@ -193,14 +202,32 @@ static ModuleActionResult catcher_upd(void *state, const GameInput *input, float
             runtime->bad_apple.posX = (rand() % (width - 100)) + 1;
             runtime->bad_apple.posY = -100;
             runtime->bad_apple_active = true;
+            runtime->bad_apple_run = 0.0f;
             runtime->bad_apple_timer = (float)(4 + rand() % 6);
+
         }
     } else {
-        runtime->bad_apple.posY += 200 * (int)delta_time;
+        runtime->bad_apple_run += delta_time;
 
-//        Rectangle ba_rec = {runtime->bad_apple.posX, runtime->bad_apple.posY, 100, 100, PURPLE};
+        if (runtime->bad_apple_run >= runtime->bad_apple_interval) {
+            runtime->bad_apple_run -= runtime->bad_apple_interval;
+            runtime->bad_apple.posY += 30;
+        }
+
+        Rectangle bad_apple = {(float)runtime->bad_apple.posX, (float)runtime->bad_apple.posY, 100, 100};
         if (CheckCollisionRecs(catcher, bad_apple)) {
-            return MODULE_ACTION_QUIT;
+            runtime->life -= 1;
+            runtime->bad_apple_active = false;
+            runtime->bad_apple.posY = -100;
+            runtime->bad_apple_timer = (float)(4 + rand() % 6);
+            if (runtime->life <= 0) {
+                runtime->catcher.posX = GetScreenWidth() / 2 - 100;
+                runtime->catcher.posY = 650;
+                runtime->score = 0;
+                runtime->life = 5;
+                runtime->fruits.amt = 1;
+                spawn_catcher_fruit(&runtime->fruits, 0, GetScreenWidth(), 0);
+            }
         }
 
         if (runtime->bad_apple.posY > GetScreenHeight()) {
@@ -216,11 +243,12 @@ static void catcher_draw(void *state, EngineContext *engine) {
 
     renderer_draw_texture(engine->assets, runtime->textures.background_texture, (Rectangle){30, 30, 1220, 660});
     renderer_draw_texture(engine->assets, runtime->textures.fruit_catcher_texture, (Rectangle){(float)runtime->catcher.posX, (float)runtime->catcher.posY, 180, 24});
-    for (int i = 0; i < runtime->fruits.amt; i++)
+    for (int i = 0; i < runtime->fruits.amt; i++) {
         renderer_draw_texture_region(engine->assets, runtime->textures.fruit_texture, (Rectangle){0, 0, 448, 448}, (Rectangle){(float)runtime->fruits.points[i].posX, (float)runtime->fruits.points[i].posY, 100, 100}, (Vector2){0, 0}, 0);
+    }
     DrawText(TextFormat("Score: %d", runtime->score), GetScreenWidth()/2 - (MeasureText("Score: ", 35)/2)+300, 130, 35, WHITE);
+    DrawText(TextFormat("Life: %d", runtime->life), GetScreenWidth()/2 - (MeasureText("Life: ", 35)/2) - 300, 130, 35, GOLD);
     DrawText("Fruit Catcher", GetScreenWidth()/2 - (MeasureText("Fruit Catcher", 35)/2), 130, 35, WHITE);
-//    DrawRectangle(runtime->bad_apple.posX, runtime->bad_apple.posY, 100, 100, PURPLE);
     renderer_draw_texture_region(engine->assets, runtime->textures.bad_fruit_texture, (Rectangle){0, 0, 448, 448}, (Rectangle){(float)runtime->bad_apple.posX, (float)runtime->bad_apple.posY, 100, 100}, (Vector2){100, 0}, 0);
 
 }
