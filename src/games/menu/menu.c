@@ -270,10 +270,6 @@ static void menu_draw(void *state, EngineContext *engine) {
             .align_x = UI_ALIGN_CENTER,
             .align_y = UI_ALIGN_CENTER,
             .gap = 12,
-            .has_background = true,
-            .background_color = (Color){30, 30, 30, 255},
-            .height = 400,
-            .width = 400
         });
 
         for (size_t i = 0; i < TOTAL_MENU_ITEMS; i++) {
@@ -294,6 +290,15 @@ static void menu_draw(void *state, EngineContext *engine) {
     ui_manager_end_container(engine->ui);
 }
 
+static void menu_cleanup(void *state, EngineContext *engine) {
+    menu_runtime *runtime = state;
+
+    if (runtime == NULL)
+        return;
+
+    resource_group_manager_destroy_group(engine->groups, runtime->assets);
+}
+
 /** @brief Returns the menu choice saved before the menu module finished. */
 menu_choice_type menu_get_exit_choice(const void *state) {
     if (state == NULL)
@@ -310,5 +315,6 @@ const GameModule menu_module = {
     .state_size = sizeof(menu_runtime),
     .init = menu_init,
     .update = menu_update,
+    .cleanup = menu_cleanup,
     .draw = menu_draw,
 };
