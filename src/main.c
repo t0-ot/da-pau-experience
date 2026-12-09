@@ -71,7 +71,7 @@ int main(void) {
         return EXIT_FAILURE;
     }
 
-    UIManager *ui = ui_manager_create();
+    UIManager *ui = ui_manager_create(assets);
 
     if (ui == NULL) {
         audio_manager_destroy(audio);
@@ -134,8 +134,8 @@ int main(void) {
     /* Release session and graphics resources. */
     session_cleanup(&session);
     audio_manager_destroy(audio);
-    asset_manager_destroy(assets);
     ui_manager_destroy(ui);
+    asset_manager_destroy(assets);
     resource_group_manager_destroy(groups);
 
     audio_device_close();

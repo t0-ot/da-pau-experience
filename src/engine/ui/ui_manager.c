@@ -2,6 +2,8 @@
 #include "ui_manager_internal.h"
 
 #include "raylib.h"
+#include "../assets/asset_manager_internal.h"
+#include "../assets/texture_backend.h"
 
 #define CLAY_IMPLEMENTATION
 #include "clay.h"
@@ -12,6 +14,8 @@
 #include <string.h>
 
 struct UIManager {
+    AssetManager *assets;
+
     // Clay memory
     void *clay_memory;
     size_t clay_memory_size;
@@ -30,9 +34,7 @@ struct UIManager {
     Clay_RenderCommandArray render_commands;
 };
 
-static Clay_LayoutDirection ui_to_clay_direction(
-    UILayoutDirection direction
-) {
+static Clay_LayoutDirection ui_to_clay_direction(UILayoutDirection direction) {
     switch (direction) {
         case UI_LAYOUT_HORIZONTAL:
             return CLAY_LEFT_TO_RIGHT;
@@ -174,7 +176,11 @@ void ui_manager_text(
     );
 }
 
-UIManager *ui_manager_create(void) {
+UIManager *ui_manager_create(AssetManager *assets) {
+    if (!assets) {
+        return NULL;
+    }
+
     UIManager *ui = calloc(1, sizeof(*ui));
 
     if (!ui) {
@@ -188,6 +194,8 @@ UIManager *ui_manager_create(void) {
         free(ui);
         return NULL;
     }
+
+    ui->assets = assets;
 
     ui->clay_arena = Clay_CreateArenaWithCapacityAndMemory(
         ui->clay_memory_size,
@@ -354,6 +362,29 @@ void ui_manager_draw(UIManager *ui) {
                 break;
             }
 
+            case CLAY_RENDER_COMMAND_TYPE_IMAGE: {
+                Clay_BoundingBox bounds = command->boundingBox;
+
+                TextureResource *resource =
+                    command->renderData.image.imageData;
+
+                if (!resource) {
+                    break;
+                }
+
+                texture_backend_draw(
+                    resource,
+                    (Rectangle){
+                        .x = bounds.x,
+                        .y = bounds.y,
+                        .width = bounds.width,
+                        .height = bounds.height
+                    }
+                );
+
+                break;
+            }
+
             default:
                 break;
         }
@@ -424,4 +455,80 @@ void ui_manager_end_container(UIManager *ui) {
     if (!ui) return;
 
     Clay__CloseElement();
+}
+
+void ui_manager_texture(
+    UIManager *ui,
+    TextureHandle texture,
+    UITextureStyle style
+) {
+    if (!ui || style.width < 0.0f || style.height < 0.0f) {
+        return;
+    }
+
+    bool is_fallback = false;
+
+    TextureResource *resource = asset_manager_resolve_texture(
+        ui->assets,
+        texture,
+        &is_fallback
+    );
+
+    if (!resource) {
+        return;
+    }
+
+    int texture_width = 0;
+    int texture_height = 0;
+
+    texture_backend_get_size(
+        resource,
+        &texture_width,
+        &texture_height
+    );
+
+    if (texture_width <= 0 || texture_height <= 0) {
+        return;
+    }
+
+    float width = style.width;
+    float height = style.height;
+
+    float aspect_ratio = (float)texture_width / (float)texture_height;
+
+    // Both dimensions are automatic.
+    if (width == 0.0f && height == 0.0f) {
+        width = (float)texture_width;
+        height = (float)texture_height;
+    }
+    // Calculate the missing height.
+    else if (height == 0.0f) {
+        height = width / aspect_ratio;
+    }
+    // Calculate the missing width.
+    else if (width == 0.0f) {
+        width = height * aspect_ratio;
+    }
+    // Both dimensions were specified.
+    else if (style.preserve_aspect_ratio) {
+        float scale_x = width / (float)texture_width;
+        float scale_y = height / (float)texture_height;
+
+        float scale = scale_x < scale_y ? scale_x : scale_y;
+
+        width = (float)texture_width * scale;
+        height = (float)texture_height * scale;
+    }
+
+    CLAY({
+        .layout = {
+            .sizing = {
+                .width = CLAY_SIZING_FIXED(width),
+                .height = CLAY_SIZING_FIXED(height)
+            }
+        },
+        .image = {
+            .imageData = resource
+        }
+    }) {}
 }

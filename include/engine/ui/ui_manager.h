@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include "raylib.h"
 
+#include "engine/assets/texture.h"
+
 typedef struct UIManager UIManager;
 
 typedef enum {
@@ -28,6 +30,12 @@ typedef enum {
     UI_ALIGN_CENTER,
     UI_ALIGN_END
 } UIAlignment;
+
+typedef struct {
+    float width;
+    float height;
+    bool preserve_aspect_ratio;
+} UITextureStyle;
 
 typedef struct {
     UILayoutDirection direction;
@@ -69,6 +77,12 @@ bool ui_manager_button(
     UIManager *ui,
     const char *id,
     const char *label
+);
+
+void ui_manager_texture(
+    UIManager *ui,
+    TextureHandle texture,
+    UITextureStyle style
 );
 
 #endif // UI_MANAGER_H

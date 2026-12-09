@@ -4,8 +4,10 @@
 #include "engine/ui/ui_manager.h"
 #include "engine/core/game_input.h"
 
+typedef struct AssetManager AssetManager;
+
 /* UIManager lifecycle */
-UIManager *ui_manager_create(void);
+UIManager *ui_manager_create(AssetManager *assets);
 void ui_manager_destroy(UIManager *ui);
 
 /* UI frame lifecycle: session-only */
