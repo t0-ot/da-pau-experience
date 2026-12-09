@@ -38,6 +38,15 @@ typedef struct {
 } UITextureStyle;
 
 typedef struct {
+    Rectangle source;
+
+    float width;
+    float height;
+
+    bool preserve_aspect_ratio;
+} UITextureRegionStyle;
+
+typedef struct {
     UILayoutDirection direction;
 
     UIAlignment align_x;
@@ -83,6 +92,12 @@ void ui_manager_texture(
     UIManager *ui,
     TextureHandle texture,
     UITextureStyle style
+);
+
+void ui_manager_texture_region(
+    UIManager *ui,
+    TextureHandle texture,
+    UITextureRegionStyle style
 );
 
 #endif // UI_MANAGER_H

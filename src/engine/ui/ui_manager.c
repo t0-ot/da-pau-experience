@@ -4,6 +4,7 @@
 #include "raylib.h"
 #include "../assets/asset_manager_internal.h"
 #include "../assets/texture_backend.h"
+#include "engine/renderer/renderer.h"
 
 #define CLAY_IMPLEMENTATION
 #include "clay.h"
@@ -12,6 +13,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+typedef struct UIImageData {
+    TextureHandle texture;
+    Rectangle source;
+
+    struct UIImageData *next;
+} UIImageData;
 
 struct UIManager {
     AssetManager *assets;
@@ -25,6 +33,8 @@ struct UIManager {
     // Rendering resources
     Font font;
     bool owns_font;
+
+    UIImageData *image_data;
 
     // Reusable buffer for null-terminated text
     char *text_buffer;
@@ -242,6 +252,14 @@ void ui_manager_destroy(UIManager *ui) {
         return;
     }
 
+    UIImageData *data = ui->image_data;
+
+    while (data) {
+        UIImageData *next = data->next;
+        free(data);
+        data = next;
+    }
+
     free(ui->text_buffer);
     free(ui->clay_memory);
     if (ui->owns_font)
@@ -365,21 +383,24 @@ void ui_manager_draw(UIManager *ui) {
             case CLAY_RENDER_COMMAND_TYPE_IMAGE: {
                 Clay_BoundingBox bounds = command->boundingBox;
 
-                TextureResource *resource =
-                    command->renderData.image.imageData;
+                UIImageData *data = command->renderData.image.imageData;
 
-                if (!resource) {
+                if (!data) {
                     break;
                 }
 
-                texture_backend_draw(
-                    resource,
+                renderer_draw_texture_region(
+                    ui->assets,
+                    data->texture,
+                    data->source,
                     (Rectangle){
                         .x = bounds.x,
                         .y = bounds.y,
                         .width = bounds.width,
                         .height = bounds.height
-                    }
+                    },
+                    (Vector2){ 0 },
+                    0.0f
                 );
 
                 break;
@@ -389,6 +410,15 @@ void ui_manager_draw(UIManager *ui) {
                 break;
         }
     }
+    UIImageData *data = ui->image_data;
+
+    while (data) {
+        UIImageData *next = data->next;
+        free(data);
+        data = next;
+    }
+
+    ui->image_data = NULL;
 }
 
 
@@ -457,6 +487,26 @@ void ui_manager_end_container(UIManager *ui) {
     Clay__CloseElement();
 }
 
+static UIImageData *ui_create_image_data(
+    UIManager *ui,
+    TextureHandle texture,
+    Rectangle source
+) {
+    UIImageData *data = malloc(sizeof(*data));
+
+    if (!data) {
+        return NULL;
+    }
+
+    data->texture = texture;
+    data->source = source;
+
+    data->next = ui->image_data;
+    ui->image_data = data;
+
+    return data;
+}
+
 void ui_manager_texture(
     UIManager *ui,
     TextureHandle texture,
@@ -520,6 +570,21 @@ void ui_manager_texture(
         height = (float)texture_height * scale;
     }
 
+    UIImageData *image_data = ui_create_image_data(
+        ui,
+        texture,
+        (Rectangle){
+            .x = 0.0f,
+            .y = 0.0f,
+            .width = (float)texture_width,
+            .height = (float)texture_height
+        }
+    );
+
+    if (!image_data) {
+        return;
+    }
+
     CLAY({
         .layout = {
             .sizing = {
@@ -528,7 +593,56 @@ void ui_manager_texture(
             }
         },
         .image = {
-            .imageData = resource
+            .imageData = image_data
+        }
+    }) {}
+}
+
+void ui_manager_texture_region(
+    UIManager *ui,
+    TextureHandle texture,
+    UITextureRegionStyle style
+) {
+    if (!ui ||
+        style.source.width <= 0.0f ||
+        style.source.height <= 0.0f ||
+        style.width <= 0.0f ||
+        style.height <= 0.0f) {
+        return;
+    }
+
+    float width = style.width;
+    float height = style.height;
+
+    if (style.preserve_aspect_ratio) {
+        float scale_x = width / style.source.width;
+        float scale_y = height / style.source.height;
+
+        float scale = scale_x < scale_y ? scale_x : scale_y;
+
+        width = style.source.width * scale;
+        height = style.source.height * scale;
+    }
+
+    UIImageData *image_data = ui_create_image_data(
+        ui,
+        texture,
+        style.source
+    );
+
+    if (!image_data) {
+        return;
+    }
+
+    CLAY({
+        .layout = {
+            .sizing = {
+                .width = CLAY_SIZING_FIXED(width),
+                .height = CLAY_SIZING_FIXED(height)
+            }
+        },
+        .image = {
+            .imageData = image_data
         }
     }) {}
 }

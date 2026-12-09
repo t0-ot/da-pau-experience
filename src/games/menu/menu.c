@@ -13,6 +13,8 @@
 #include "engine/core/game_input.h"
 #include "engine/core/engine_context.h"
 #include "engine/ui/ui_manager.h"
+#include "engine/assets/asset_manager.h"
+#include "engine/resources/resource_group_manager.h"
 
 /** @brief Window-independent title displayed by the menu. */
 #define MODULE_NAME "-+ Da Pau Launching Experience +-"
@@ -41,6 +43,9 @@ typedef struct {
     menu_choice_type selected_choice; /**< Choice confirmed by the player. */
     bool is_animating_out; /**< Whether the menu is transitioning out. */
     menu_choice_type pending_choice;
+    ResourceGroupHandle assets; /**< Group owning this session's textures. */
+
+    TextureHandle fruit_texture; /**< Regular fruit sprite. */
 } menu_runtime;
 
 /**
@@ -92,6 +97,10 @@ static ModuleInitResult menu_init(void *state, EngineContext *engine) {
     runtime->animation_duration = 0.65f;
 
     runtime->is_animating_out = false;
+    runtime->assets = resource_group_manager_create_group(engine->groups);
+    TextureLoadResult fruit = asset_manager_load_texture(engine->assets, runtime->assets, "assets/apple.png");
+
+    runtime->fruit_texture = fruit.handle;
     return MODULE_INIT_SUCCESS;
 }
 
@@ -246,6 +255,21 @@ static void menu_draw(void *state, EngineContext *engine) {
                 .alignment = UI_TEXT_ALIGN_CENTER
             });
         }
+        ui_manager_texture_region(
+            engine->ui,
+            runtime->fruit_texture,
+            (UITextureRegionStyle){
+                .source = {
+                    .x = 0,
+                    .y = 0,
+                    .width = 428,
+                    .height = 428,
+                },
+                .width = 128,
+                .height = 128,
+                .preserve_aspect_ratio = true
+            }
+        );
 
         ui_manager_end_container(engine->ui);
 
