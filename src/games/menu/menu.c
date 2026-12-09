@@ -200,9 +200,6 @@ static void menu_draw(void *state, EngineContext *engine) {
     if (runtime == NULL)
         return;
 
-    const int screen_width = GetScreenWidth();
-    const int screen_height = GetScreenHeight();
-
     const char *title = MODULE_NAME;
     const int title_size = 48;
 
@@ -291,7 +288,7 @@ static void menu_draw(void *state, EngineContext *engine) {
 }
 
 static void menu_cleanup(void *state, EngineContext *engine) {
-    menu_runtime *runtime = state;
+    const menu_runtime *runtime = state;
 
     if (runtime == NULL)
         return;
