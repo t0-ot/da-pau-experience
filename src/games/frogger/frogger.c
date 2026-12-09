@@ -1,9 +1,7 @@
-/**
- * @file frogger.c
- * @brief Main module entry points, ResourceGroup lifecycle, and GameModule vtable for Frogger.
- */
 
 #include <stddef.h>
+#include <stdio.h>
+#include "raylib.h"
 #include "games/frogger/frogger.h"
 #include "games/frogger/frogger_internal.h"
 #include "games/frogger/frogger_logic.h"
@@ -11,73 +9,85 @@
 #include "engine/core/engine_context.h"
 #include "engine/resources/resource_group_manager.h"
 #include "engine/assets/asset_manager.h"
-#include "engine/animation/animation.h"
 
-static animation_clip hop_clip;
-static bool hop_clip_ready = false;
+static TextureHandle frogger_load_sprite(
+    frogger_runtime *runtime,
+    EngineContext *ctx,
+    const char *path
+) {
+    if (ctx != NULL && ctx->assets != NULL && runtime->asset_group.generation != 0) {
+        const char *application_directory = GetApplicationDirectory();
+        const char *parents[] = {"", "../", "../../"};
 
-/**
- * @brief Initializes Frogger resources and gameplay state.
- * @param state Allocated Frogger runtime state.
- * @param ctx Shared engine services.
- * @return MODULE_INIT_SUCCESS after state setup, or a state-data error.
- */
+        // Also support executables inside bin/Debug or bin/Release.
+        for (int candidate_index = -1; candidate_index < 3; candidate_index++) {
+            char candidate[4096];
+            int length;
+
+            if (candidate_index < 0) {
+                length = snprintf(candidate, sizeof(candidate), "%s", path);
+            } else {
+                if (application_directory == NULL || application_directory[0] == '\0')
+                    continue;
+                length = snprintf(candidate, sizeof(candidate), "%s/%s%s",
+                                  application_directory, parents[candidate_index], path);
+            }
+
+            if (length < 0 || (size_t)length >= sizeof(candidate) || !FileExists(candidate))
+                continue;
+
+            TextureLoadResult loaded = asset_manager_load_texture(
+                ctx->assets, runtime->asset_group, candidate);
+            if (loaded.error == ASSET_ERROR_NONE)
+                return loaded.handle;
+
+            TraceLog(LOG_WARNING, "FROGGER: Texture load error %d: %s",
+                     (int)loaded.error, candidate);
+        }
+    }
+
+    runtime->missing_sprites++;
+    if (runtime->first_missing_sprite == NULL)
+        runtime->first_missing_sprite = path;
+    TraceLog(LOG_WARNING, "FROGGER: Could not load %s (working directory: %s)",
+             path, GetWorkingDirectory());
+    return TEXTURE_HANDLE_INVALID;
+}
+
 static ModuleInitResult frogger_init(void *state, EngineContext *ctx) {
     frogger_runtime *runtime = state;
-
     if (runtime == NULL)
         return MODULE_INIT_ERROR_STATE_DATA;
 
     runtime->asset_group = RESOURCE_GROUP_INVALID;
-    runtime->player_tex = TEXTURE_HANDLE_INVALID;
-    runtime->vehicle_tex = TEXTURE_HANDLE_INVALID;
-    runtime->has_player_sprite = false;
-    runtime->has_vehicle_sprite = false;
+    runtime->sprites = (FroggerSprites){0};
+    runtime->missing_sprites = 0;
+    runtime->first_missing_sprite = NULL;
 
-    if (ctx != NULL && ctx->groups != NULL && ctx->assets != NULL) {
+    // One resource group owns all Frogger textures.
+    if (ctx != NULL && ctx->groups != NULL && ctx->assets != NULL)
         runtime->asset_group = resource_group_manager_create_group(ctx->groups);
 
-        TextureLoadResult p_res = asset_manager_load_texture(
-            ctx->assets,
-            runtime->asset_group,
-            "assets/frogger/player.png"
-        );
-        if (p_res.error == ASSET_ERROR_NONE) {
-            runtime->player_tex = p_res.handle;
-            runtime->has_player_sprite = true;
-        }
+    if (runtime->asset_group.generation == 0)
+        TraceLog(LOG_WARNING, "FROGGER: Texture resource group is unavailable");
 
-        TextureLoadResult v_res = asset_manager_load_texture(
-            ctx->assets,
-            runtime->asset_group,
-            "assets/frogger/vehicles.png"
-        );
-        if (v_res.error == ASSET_ERROR_NONE) {
-            runtime->vehicle_tex = v_res.handle;
-            runtime->has_vehicle_sprite = true;
-        }
-    }
-
-    //initialize frog hopping animation
-    if (!hop_clip_ready) {
-        if (animation_clip_init(&hop_clip, 0, 0, 2, 2, 1, 32, 32, 0.22f, ANIMATION_LOOP) != ANIM_CLIP_SUCCESSFUL_INIT)
-            return MODULE_INIT_ERROR_INITIALIZATION;
-        hop_clip_ready = true;
-    }
-    animation_player_init(&runtime->hop_anim, &hop_clip);
+    runtime->sprites.sidewalk = frogger_load_sprite(runtime, ctx, "assets/frogger/sidewalk.png");
+    runtime->sprites.road = frogger_load_sprite(runtime, ctx, "assets/frogger/road.png");
+    runtime->sprites.water = frogger_load_sprite(runtime, ctx, "assets/frogger/water.png");
+    runtime->sprites.barrier = frogger_load_sprite(runtime, ctx, "assets/frogger/barrier.png");
+    runtime->sprites.plank = frogger_load_sprite(runtime, ctx, "assets/frogger/plank.png");
+    runtime->sprites.motor_green = frogger_load_sprite(runtime, ctx, "assets/frogger/motor_green.png");
+    runtime->sprites.tricycle_gold = frogger_load_sprite(runtime, ctx, "assets/frogger/tricycle_gold.png");
+    runtime->sprites.cat = frogger_load_sprite(runtime, ctx, "assets/frogger/cat.png");
+    runtime->sprites.jeepney = frogger_load_sprite(runtime, ctx, "assets/frogger/jeepney_semester.png");
+    runtime->sprites.bus = frogger_load_sprite(runtime, ctx, "assets/frogger/bus_cmsc11.png");
+    runtime->sprites.fishball = frogger_load_sprite(runtime, ctx, "assets/frogger/fishball.png");
+    runtime->sprites.kwekkwek = frogger_load_sprite(runtime, ctx, "assets/frogger/kwekkwek.png");
 
     frogger_init_state(runtime);
     return MODULE_INIT_SUCCESS;
 }
 
-/**
- * @brief Processes one Frogger update step.
- * @param state Frogger runtime state.
- * @param input Input snapshot for this frame.
- * @param delta_time Elapsed frame time in seconds.
- * @param ctx Shared engine services (unused by the update logic).
- * @return Continue, finish, or quit action for the session.
- */
 static ModuleActionResult frogger_update(
     void *state,
     const GameInput *input,
@@ -97,26 +107,15 @@ static ModuleActionResult frogger_update(
     return MODULE_ACTION_CONTINUE;
 }
 
-/**
- * @brief Draws the active Frogger scene.
- * @param state Frogger runtime state to render.
- * @param ctx Shared engine services (unused by the renderer).
- */
 static void frogger_draw(void *state, EngineContext *ctx) {
-    (void)ctx;
     const frogger_runtime *runtime = state;
 
     if (runtime == NULL)
         return;
 
-    frogger_render_game(runtime);
+    frogger_render_game(runtime, ctx);
 }
 
-/**
- * @brief Releases resources owned by the Frogger runtime state.
- * @param state Frogger runtime state being released.
- * @param ctx Shared engine services used to destroy its resource group.
- */
 static void frogger_cleanup(void *state, EngineContext *ctx) {
     frogger_runtime *runtime = state;
 
@@ -129,7 +128,6 @@ static void frogger_cleanup(void *state, EngineContext *ctx) {
     }
 }
 
-/** @brief Lifecycle callbacks and state size for the Frogger game. */
 const GameModule frogger_module = {
     .state_size = sizeof(frogger_runtime),
     .init = frogger_init,

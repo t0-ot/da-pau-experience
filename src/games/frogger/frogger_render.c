@@ -1,117 +1,225 @@
-/**
- * @file frogger_render.c
- * @brief Raylib rendering implementation for the endless Pinoy street game.
- */
 
 #include <math.h>
 #include <stddef.h>
 #include "raylib.h"
-#include "engine/utils.h"
-#include "engine/animation/animation.h"
+#include "engine/core/engine_context.h"
+#include "engine/renderer/renderer.h"
 #include "games/frogger/frogger_render.h"
 #include "games/frogger/frogger_internal.h"
 #include "games/frogger/frogger_logic.h"
 
-/** @brief Rendered width and height of one Frogger grid cell in pixels. */
 #define STREET_CELL_SIZE 40
+#define MOTOR_SPRITE_WIDTH 480
+#define MOTOR_SPRITE_HEIGHT 480
+#define TRICYCLE_SPRITE_WIDTH 1522
+#define TRICYCLE_SPRITE_HEIGHT 1033
 
-/** @brief Color palette used for generated jeepneys. */
-static const Color JEEPNEY_COLORS[] = {
-    YELLOW,
-    ORANGE,
-    RED,
-    SKYBLUE,
-    MAGENTA
-};
+// Draw through the shared renderer only when the handle is valid.
+static bool draw_sprite(const EngineContext *engine, TextureHandle texture, Rectangle dest) {
+    return engine != NULL && engine->assets != NULL && texture.generation != 0 &&
+           renderer_draw_texture(engine->assets, texture, dest);
+}
 
-/**
- * @brief Draws a vehicle or plank at its calculated screen position.
- * @param obj Lane object to draw.
- * @param draw_x Horizontal pixel position.
- * @param draw_w Width in pixels.
- * @param row_y Vertical pixel position of the lane.
- * @param fishball_active Whether vehicles should be highlighted as platforms.
- */
+// Repeat terrain tiles rather than stretching one image across the lane.
+static void draw_lane_background(
+    const frogger_runtime *runtime,
+    const EngineContext *engine,
+    LaneType lane,
+    int x,
+    int y,
+    int width
+) {
+    Color fallback = (Color){68, 72, 82, 255};
+    TextureHandle texture = runtime->sprites.sidewalk;
+    int tile_width = STREET_CELL_SIZE;
+
+    if (lane == LANE_KALSADA) {
+        texture = runtime->sprites.road;
+        fallback = (Color){26, 28, 34, 255};
+        tile_width = STREET_CELL_SIZE * 3;
+    } else if (lane == LANE_BAHA) {
+        texture = runtime->sprites.water;
+        fallback = (Color){22, 68, 112, 255};
+    }
+
+    DrawRectangle(x, y, width, STREET_CELL_SIZE, fallback);
+    for (int drawn = 0; drawn < width; drawn += tile_width) {
+        int remaining = width - drawn;
+        int this_width = remaining < tile_width ? remaining : tile_width;
+        if (!draw_sprite(engine, texture,
+                (Rectangle){(float)(x + drawn), (float)y,
+                            (float)this_width, (float)STREET_CELL_SIZE})) {
+
+            break;
+        }
+    }
+}
+
 static void draw_vehicle_or_plank(
+    const frogger_runtime *runtime,
+    const EngineContext *engine,
     LaneObject obj,
     int draw_x,
     int draw_w,
     int row_y,
+    float lane_speed,
     bool fishball_active
 ) {
-    if (obj.kind == OBJ_PLANK) {
-        DrawRectangle(draw_x + 2, row_y + 6, draw_w - 4, STREET_CELL_SIZE - 12, BROWN);
-        DrawRectangleLines(draw_x + 2, row_y + 6, draw_w - 4, STREET_CELL_SIZE - 12, BEIGE);
-        return;
+    TextureHandle texture = TEXTURE_HANDLE_INVALID;
+    int source_width = 480;
+    int source_height = 480;
+    switch (obj.kind) {
+        case OBJ_MOTOR:
+            texture = runtime->sprites.motor_green;
+            source_width = MOTOR_SPRITE_WIDTH;
+            source_height = MOTOR_SPRITE_HEIGHT;
+            break;
+        case OBJ_TRICYCLE:
+            texture = runtime->sprites.tricycle_gold;
+            source_width = TRICYCLE_SPRITE_WIDTH;
+            source_height = TRICYCLE_SPRITE_HEIGHT;
+            break;
+        case OBJ_JEEPNEY:
+            texture = runtime->sprites.jeepney;
+            source_width = 1056;
+            break;
+        case OBJ_BUS:
+            texture = runtime->sprites.bus;
+            source_width = 1536;
+            break;
+        case OBJ_PLANK:
+            texture = runtime->sprites.plank;
+            break;
+        default:
+            break;
     }
 
-    if (obj.kind == OBJ_JEEPNEY) {
-        Color body = JEEPNEY_COLORS[obj.color_idx % 5];
-        DrawRectangle(draw_x + 2, row_y + 4, draw_w - 4, STREET_CELL_SIZE - 8, body);
-        DrawRectangle(draw_x + 6, row_y + 8, draw_w - 12, STREET_CELL_SIZE - 16, LIGHTGRAY);
-        DrawRectangleLines(draw_x + 2, row_y + 4, draw_w - 4, STREET_CELL_SIZE - 8, WHITE);
-    } else if (obj.kind == OBJ_BUS) {
-        DrawRectangle(draw_x + 2, row_y + 3, draw_w - 4, STREET_CELL_SIZE - 6, (Color){220, 60, 40, 255});
-        DrawRectangle(draw_x + 6, row_y + 7, draw_w - 12, 8, SKYBLUE);
-    } else if (obj.kind == OBJ_TRICYCLE) {
-        int half_h = (STREET_CELL_SIZE - 10) / 2;
-        DrawRectangle(draw_x + 3, row_y + 4, draw_w - 6, half_h, BLUE);
-        DrawRectangle(draw_x + 3, row_y + 5 + half_h, draw_w - 6, half_h, GOLD);
-    } else {
-        /* OBJ_MOTOR */
-        DrawRectangle(draw_x + 6, row_y + 10, draw_w - 12, STREET_CELL_SIZE - 20, LIME);
+    Rectangle dest = {(float)draw_x, (float)row_y + 1.0f,
+                      (float)draw_w, (float)(STREET_CELL_SIZE - 2)};
+    bool drawn = false;
+    if (engine != NULL && engine->assets != NULL && texture.generation != 0) {
+
+        // A negative source width mirrors left-moving sprites.
+        Rectangle source = {0, 0,
+            lane_speed < 0.0f ? -(float)source_width : (float)source_width,
+            (float)source_height};
+        drawn = renderer_draw_texture_region(
+            engine->assets, texture, source, dest, (Vector2){0, 0}, 0.0f);
     }
 
-    /* Highlight vehicles as rideable platforms while Fishball is active */
-    if (fishball_active) {
-        DrawRectangleLines(draw_x + 1, row_y + 2, draw_w - 2, STREET_CELL_SIZE - 4, GOLD);
-        DrawRectangleLines(draw_x + 2, row_y + 3, draw_w - 4, STREET_CELL_SIZE - 6, SKYBLUE);
+    // Missing textures fall back to colored shapes.
+    if (!drawn) {
+
+        if (obj.kind == OBJ_PLANK) {
+            DrawRectangle(draw_x + 2, row_y + 6,
+                          draw_w - 4, STREET_CELL_SIZE - 12, BROWN);
+            DrawRectangleLines(draw_x + 2, row_y + 6,
+                               draw_w - 4, STREET_CELL_SIZE - 12, BEIGE);
+        } else {
+            Color fallback = obj.kind == OBJ_BUS ? RED :
+                             obj.kind == OBJ_JEEPNEY ? ORANGE :
+                             obj.kind == OBJ_TRICYCLE ? GOLD : LIME;
+            DrawRectangle(draw_x + 2, row_y + 5,
+                          draw_w - 4, STREET_CELL_SIZE - 10, fallback);
+            DrawRectangleLines(draw_x + 2, row_y + 5,
+                               draw_w - 4, STREET_CELL_SIZE - 10, WHITE);
+        }
+    }
+
+    if (fishball_active && obj.kind != OBJ_PLANK) {
+        DrawRectangleLines(draw_x + 1, row_y + 2,
+                           draw_w - 2, STREET_CELL_SIZE - 4, GOLD);
+        DrawRectangleLines(draw_x + 2, row_y + 3,
+                           draw_w - 4, STREET_CELL_SIZE - 6, SKYBLUE);
     }
 }
 
-/**
- * @brief Draws a collectible street-food pickup.
- * @param type Pickup type to draw.
- * @param cell_x Horizontal position of its grid cell in pixels.
- * @param row_y Vertical position of its row in pixels.
- */
-static void draw_street_food_pickup(PickupType type, int cell_x, int row_y) {
+static void draw_street_food_pickup(
+    const frogger_runtime *runtime,
+    const EngineContext *engine,
+    PickupType type,
+    int cell_x,
+    int row_y
+) {
     if (type == PICKUP_NONE)
         return;
 
     float bob = sinf((float)GetTime() * 6.0f) * 3.0f;
+    TextureHandle texture = type == PICKUP_KWEKKWEK
+        ? runtime->sprites.kwekkwek : runtime->sprites.fishball;
+    Rectangle dest = {(float)cell_x + 1.0f, (float)row_y + bob + 1.0f,
+                      (float)(STREET_CELL_SIZE - 2),
+                      (float)(STREET_CELL_SIZE - 2)};
+    if (draw_sprite(engine, texture, dest))
+        return;
+
     int cx = cell_x + STREET_CELL_SIZE / 2;
     int cy = row_y + STREET_CELL_SIZE / 2 + (int)bob;
-
-    /* Bamboo skewer stick */
     DrawLine(cx - 12, cy + 12, cx + 12, cy - 12, BEIGE);
+    Color color = type == PICKUP_KWEKKWEK ? ORANGE : RAYWHITE;
+    DrawCircle(cx - 4, cy + 4, 6, color);
+    DrawCircle(cx + 4, cy - 4, 6, color);
+}
 
-    if (type == PICKUP_KWEKKWEK) {
-        DrawCircle(cx, cy, 14, Fade(ORANGE, 0.35f));
-        DrawCircle(cx - 4, cy + 4, 6, ORANGE);
-        DrawCircle(cx + 4, cy - 4, 6, (Color){255, 110, 0, 255});
-        DrawCircleLines(cx - 4, cy + 4, 6, GOLD);
-        DrawCircleLines(cx + 4, cy - 4, 6, GOLD);
-    } else if (type == PICKUP_FISHBALL) {
-        DrawCircle(cx, cy, 14, Fade(RAYWHITE, 0.35f));
-        DrawCircle(cx - 5, cy + 5, 5, (Color){245, 232, 195, 255});
-        DrawCircle(cx, cy, 5, (Color){235, 215, 165, 255});
-        DrawCircle(cx + 5, cy - 5, 5, (Color){245, 232, 195, 255});
-        DrawCircleLines(cx, cy, 5, GOLD);
+static void draw_cat(
+    const frogger_runtime *runtime,
+    const EngineContext *engine,
+    int offset_x,
+    int offset_y,
+    int board_height
+) {
+    float remaining = 0.0f;
+    float jump = 0.0f;
+    if (!runtime->game_over && runtime->hop_ease_timer > 0.0f &&
+        runtime->hop_ease_duration > 0.0f) {
+        remaining = runtime->hop_ease_timer / runtime->hop_ease_duration;
+        if (remaining > 1.0f) remaining = 1.0f;
+        float progress = 1.0f - remaining;
+        jump = 4.0f * progress * (1.0f - progress);
+    }
+
+    // Interpolate the drawing position; collisions still use the grid position.
+    float world_x = runtime->player_float_x + runtime->hop_offset_x * remaining;
+    float world_row = (float)runtime->player.posY + runtime->hop_offset_y * remaining;
+    float center_x = (float)offset_x + (world_x + 0.5f) * STREET_CELL_SIZE;
+    float feet_y = (float)(offset_y + board_height) -
+                   (world_row - runtime->camera_row) * STREET_CELL_SIZE - 3.0f;
+
+    DrawEllipse((int)center_x, (int)feet_y,
+                10.0f - jump * 2.0f, 3.0f, Fade(BLACK, 0.28f));
+
+    if (runtime->kwekkwek_timer > 0.0f || runtime->fishball_timer > 0.0f) {
+        Color buff_color = runtime->kwekkwek_timer > 0.0f ? ORANGE : SKYBLUE;
+        DrawEllipseLines((int)center_x, (int)feet_y, 16.0f, 5.0f, buff_color);
+    }
+
+    float width = 36.0f - jump * 2.0f;
+    float height = 36.0f + jump * 2.0f;
+    Rectangle dest = {
+        center_x - width * 0.5f,
+        feet_y - height - jump * 8.0f,
+        width,
+        height
+    };
+
+    if (!draw_sprite(engine, runtime->sprites.cat, dest)) {
+        DrawRectangle((int)dest.x + 5, (int)dest.y + 10,
+                      (int)dest.width - 10, (int)dest.height - 10, ORANGE);
+        DrawRectangle((int)dest.x + 5, (int)dest.y + 5, 7, 7, ORANGE);
+        DrawRectangle((int)(dest.x + dest.width) - 12,
+                      (int)dest.y + 5, 7, 7, ORANGE);
     }
 }
 
-void frogger_render_game(const frogger_runtime *runtime) {
+void frogger_render_game(const frogger_runtime *runtime, const EngineContext *engine) {
     int board_width  = FROGGER_COLS * STREET_CELL_SIZE;
     int board_height = FROGGER_VISIBLE_ROWS * STREET_CELL_SIZE;
 
     int offset_x = 50;
     int offset_y = (GetScreenHeight() - board_height) / 2;
 
-    /* Outer board frame matching Snake's visual style */
     DrawRectangle(offset_x - 3, offset_y - 3, board_width + 6, board_height + 6, DARKGRAY);
 
-    /* Right-hand HUD panel */
     int panel_x = offset_x + board_width + 50;
     DrawText("TAWID KALSADA", panel_x, offset_y + 7, 40, PINK);
     DrawLine(
@@ -129,7 +237,6 @@ void frogger_render_game(const frogger_runtime *runtime) {
     DrawText(TextFormat("HI-SCORE: %d", runtime->current_hi_score), panel_x + 40, 260, 20, GOLD);
     DrawText(TextFormat("SPEED: %.1fx", runtime->scroll_speed), panel_x + 40, 290, 20, SKYBLUE);
 
-    /* Distance margin before falling behind the camera (NADAPA meter) */
     float margin = ((float)runtime->player.posY - (runtime->camera_row - 0.35f)) / ((float)FROGGER_VISIBLE_ROWS * 0.55f);
     if (margin < 0.0f) margin = 0.0f;
     if (margin > 1.0f) margin = 1.0f;
@@ -148,7 +255,6 @@ void frogger_render_game(const frogger_runtime *runtime) {
     DrawRectangleLines(panel_x + 200, 322, 180, 16, GRAY);
     DrawRectangle(panel_x + 202, 324, (int)(176.0f * margin), 12, bar_color);
 
-    /* Active Buff Timers */
     const int base_y = 352;
     int buff_y = base_y;
 
@@ -164,7 +270,7 @@ void frogger_render_game(const frogger_runtime *runtime) {
         DrawText("BUFFS: KWEK-KWEK / FISHBALL", panel_x + 40, 355, 16, DARKGRAY);
     }
 
-    /* Clip scrolling street rows strictly inside the play board */
+    // Clip all moving lanes to the playfield.
     BeginScissorMode(offset_x, offset_y, board_width, board_height);
 
     int min_row = (int)runtime->camera_row - 1;
@@ -179,17 +285,9 @@ void frogger_render_game(const frogger_runtime *runtime) {
         float screen_row_offset = (float)w_row - runtime->camera_row;
         int row_y = offset_y + board_height - (int)((screen_row_offset + 1.0f) * STREET_CELL_SIZE);
 
-        /* Terrain background */
-        Color bg = (Color){68, 72, 82, 255}; /* Sidewalk concrete */
-        if (row->type == LANE_KALSADA) {
-            bg = (Color){26, 28, 34, 255};   /* Asphalt road */
-        } else if (row->type == LANE_BAHA) {
-            bg = (Color){22, 68, 112, 255};  /* Floodwater / estero */
-        }
+        draw_lane_background(runtime, engine, row->type,
+                             offset_x, row_y, board_width);
 
-        DrawRectangle(offset_x, row_y, board_width, STREET_CELL_SIZE, bg);
-
-        /* Dashed asphalt lane lines */
         if (row->type == LANE_KALSADA) {
             for (int c = 0; c < FROGGER_COLS; c += 2) {
                 DrawRectangle(
@@ -202,62 +300,45 @@ void frogger_render_game(const frogger_runtime *runtime) {
             }
         }
 
-        /* Sidewalk street posts / barriers */
         if (row->type == LANE_SIDEWALK) {
             for (int c = 0; c < FROGGER_COLS; c++) {
                 if (street_row_is_blocked(row, c)) {
                     int post_x = offset_x + c * STREET_CELL_SIZE;
-                    DrawRectangle(post_x + 8, row_y + 8, STREET_CELL_SIZE - 16, STREET_CELL_SIZE - 16, DARKBROWN);
-                    DrawRectangleLines(post_x + 8, row_y + 8, STREET_CELL_SIZE - 16, STREET_CELL_SIZE - 16, ORANGE);
+                    Rectangle dest = {(float)post_x + 4, (float)row_y + 4,
+                                      STREET_CELL_SIZE - 8, STREET_CELL_SIZE - 8};
+                    if (!draw_sprite(engine, runtime->sprites.barrier, dest)) {
+                        DrawRectangle(post_x + 8, row_y + 8,
+                                      STREET_CELL_SIZE - 16,
+                                      STREET_CELL_SIZE - 16, DARKBROWN);
+                        DrawRectangleLines(post_x + 8, row_y + 8,
+                                           STREET_CELL_SIZE - 16,
+                                           STREET_CELL_SIZE - 16, ORANGE);
+                    }
                 }
             }
         }
 
- /* Street-food pickup skewer (Kwek-Kwek or Fishball) */
         if (runtime->active_pickup_type != PICKUP_NONE &&
             runtime->active_pickup_row == w_row &&
             runtime->active_pickup_col >= 0 &&
             runtime->active_pickup_col < FROGGER_COLS) {
             int pick_x = offset_x + runtime->active_pickup_col * STREET_CELL_SIZE;
-            draw_street_food_pickup(runtime->active_pickup_type, pick_x, row_y);
+            draw_street_food_pickup(runtime, engine,
+                                    runtime->active_pickup_type, pick_x, row_y);
         }
 
-        /* Moving vehicles or floating planks */
         for (int i = 0; i < row->object_count; i++) {
             LaneObject obj = row->objects[i];
             int obj_x = offset_x + (int)(obj.x * STREET_CELL_SIZE);
             int obj_w = (int)(obj.width * STREET_CELL_SIZE);
 
-            draw_vehicle_or_plank(obj, obj_x, obj_w, row_y, fishball_active);
+            draw_vehicle_or_plank(runtime, engine, obj,
+                                  obj_x, obj_w, row_y, row->speed, fishball_active);
         }
     }
 
-    /* Compute hop squash/stretch using ease() and animation frame index */
-    float hop_expand = 0.0f;
-    if (runtime->hop_ease_timer > 0.0f && runtime->hop_ease_duration > 0.0f) {
-        float elapsed = runtime->hop_ease_duration - runtime->hop_ease_timer;
-        hop_expand = ease(elapsed, 4.0f, -4.0f, runtime->hop_ease_duration);
-    }
+    draw_cat(runtime, engine, offset_x, offset_y, board_height);
 
-    Rectangle src_rect = {0};
-    animation_player_get_source(&runtime->hop_anim, &src_rect);
-
-    float player_screen_row = (float)runtime->player.posY - runtime->camera_row;
-    int px = offset_x + (int)(runtime->player_float_x * STREET_CELL_SIZE) - (int)hop_expand;
-    int py = offset_y + board_height - (int)((player_screen_row + 1.0f) * STREET_CELL_SIZE) - (int)hop_expand;
-    int p_size = STREET_CELL_SIZE - 12 + (int)(hop_expand * 2.0f);
-
-    Color player_tint = (runtime->hop_anim.current_frame % 2 == 0) ? GREEN : LIME;
-    if (runtime->kwekkwek_timer > 0.0f) {
-        player_tint = ORANGE;
-    } else if (runtime->fishball_timer > 0.0f) {
-        player_tint = SKYBLUE;
-    }
-
-    DrawRectangle(px + 6, py + 6, p_size, p_size, player_tint);
-    DrawRectangleLines(px + 6, py + 6, p_size, p_size, RAYWHITE);
-
-    /* Pickup activation popup banner */
     if (runtime->popup_timer > 0.0f && runtime->popup_text != NULL) {
         int pw = MeasureText(runtime->popup_text, 20);
         int pop_x = offset_x + (board_width - pw) / 2;
@@ -266,7 +347,7 @@ void frogger_render_game(const frogger_runtime *runtime) {
         DrawRectangleLines(pop_x - 10, pop_y - 6, pw + 20, 32, GOLD);
         DrawText(runtime->popup_text, pop_x, pop_y, 20, GOLD);
     }
-    /* Game Over Overlay */
+
     if (runtime->game_over) {
         DrawRectangle(offset_x, offset_y, board_width, board_height, Fade(BLACK, 0.72f));
         const char *msg1 = "GAME OVER!";
@@ -291,4 +372,12 @@ void frogger_render_game(const frogger_runtime *runtime) {
     }
     EndScissorMode();
     DrawText("WASD / ARROWS: MOVE     Q: MENU     ESC: QUIT", panel_x, 435, 18, GRAY);
+    if (runtime->missing_sprites > 0) {
+        DrawText(TextFormat("MISSING TEXTURES: %u", runtime->missing_sprites),
+                 panel_x, 480, 20, ORANGE);
+        DrawText("Check these files, then rebuild the project.",
+                 panel_x, 510, 16, LIGHTGRAY);
+        if (runtime->first_missing_sprite != NULL)
+            DrawText(runtime->first_missing_sprite, panel_x, 535, 16, RAYWHITE);
+    }
 }

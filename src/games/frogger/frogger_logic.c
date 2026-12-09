@@ -1,22 +1,12 @@
-/**
- * @file frogger_logic.c
- * @brief Implements endless vertical scrolling, Pinoy traffic spawning, buffs, and collisions.
- */
 
 #include <stdlib.h>
 #include <math.h>
-#include "engine/animation/animation.h"
 #include "engine/input/movement.h"
 #include "games/frogger/frogger_logic.h"
 #include "games/frogger/frogger_internal.h"
 #include "engine/storage/highscore.h"
 
-/**
- * @brief Gets a mutable row from the circular row buffer.
- * @param runtime Frogger state containing the row buffer.
- * @param world_row Absolute world row to look up.
- * @return Pointer to the row slot corresponding to world_row.
- */
+// Wrap absolute world rows into the fixed-size circular buffer.
 static StreetRow *get_mutable_row(frogger_runtime *runtime, int world_row) {
     int idx = world_row % FROGGER_BUFFER_ROWS;
     if (idx < 0)
@@ -24,12 +14,6 @@ static StreetRow *get_mutable_row(frogger_runtime *runtime, int world_row) {
     return &runtime->rows[idx];
 }
 
-/**
- * @brief Returns the buffered row matching a world-space index.
- * @param runtime Frogger state containing the row buffer.
- * @param world_row Absolute world row to look up.
- * @return The requested row, or NULL when it is not in the buffer.
- */
 const StreetRow *frogger_get_row(const frogger_runtime *runtime, int world_row) {
     int idx = world_row % FROGGER_BUFFER_ROWS;
     if (idx < 0)
@@ -37,11 +21,6 @@ const StreetRow *frogger_get_row(const frogger_runtime *runtime, int world_row) 
     return &runtime->rows[idx];
 }
 
-/**
- * @brief Reinitializes one row with generated terrain and lane objects.
- * @param runtime Frogger state containing the row buffer.
- * @param world_row Absolute world row being generated.
- */
 static void generate_row(frogger_runtime *runtime, int world_row) {
     StreetRow *row = get_mutable_row(runtime, world_row);
     row->world_row = world_row;
@@ -66,6 +45,7 @@ static void generate_row(frogger_runtime *runtime, int world_row) {
     const StreetRow *prev3 = frogger_get_row(runtime, world_row - 3);
     const StreetRow *prev4 = frogger_get_row(runtime, world_row - 4);
 
+    // Break long runs of dangerous terrain with a sidewalk.
     bool force_sidewalk = (prev1->type != LANE_SIDEWALK &&
                            prev2->type != LANE_SIDEWALK &&
                            prev3->type != LANE_SIDEWALK &&
@@ -160,10 +140,6 @@ static void generate_row(frogger_runtime *runtime, int world_row) {
     }
 }
 
-/**
- * @brief Selects and places a guaranteed collectible ahead of the player.
- * @param runtime Frogger state to update.
- */
 static void spawn_guaranteed_buff(frogger_runtime *runtime) {
     int base_row = runtime->player.posY + 3 + (rand() % 4);
     if (base_row <= (int)runtime->camera_row + 2) {
@@ -200,10 +176,6 @@ static void spawn_guaranteed_buff(frogger_runtime *runtime) {
     runtime->active_pickup_col = (int16_t)col;
 }
 
-/**
- * @brief Persists the current score when it exceeds the saved high score.
- * @param runtime Frogger state containing score values.
- */
 static void save_if_high_score(frogger_runtime *runtime) {
     if (runtime->score > runtime->current_hi_score) {
         runtime->current_hi_score = runtime->score;
@@ -211,21 +183,12 @@ static void save_if_high_score(frogger_runtime *runtime) {
     }
 }
 
-/**
- * @brief Enters game-over state and saves the score.
- * @param runtime Frogger state to update.
- * @param reason Cause of the player's death.
- */
 static void trigger_game_over(frogger_runtime *runtime, DeathReason reason) {
     runtime->game_over = true;
     runtime->death_reason = reason;
-    animation_player_pause(&runtime->hop_anim);
     save_if_high_score(runtime);
 }
 
-/**
- * @brief Resets a Frogger session to its initial playable state.
- */
 void frogger_init_state(frogger_runtime *runtime) {
     runtime->player = (Point){ FROGGER_COLS / 2, 1 };
     runtime->player_float_x = (float)runtime->player.posX;
@@ -233,13 +196,11 @@ void frogger_init_state(frogger_runtime *runtime) {
 
     runtime->hop_ease_timer = 0.0f;
     runtime->hop_ease_duration = 0.12f;
-
-    animation_player_reset(&runtime->hop_anim);
-    animation_player_play(&runtime->hop_anim);
+    runtime->hop_offset_x = 0.0f;
+    runtime->hop_offset_y = 0.0f;
 
     runtime->camera_row = 0.0f;
     runtime->scroll_speed = 0.65f;
-
 
     runtime->kwekkwek_timer = 0.0f;
     runtime->fishball_timer = 0.0f;
@@ -267,9 +228,6 @@ void frogger_init_state(frogger_runtime *runtime) {
     }
 }
 
-/**
- * @brief Advances timers, input, scrolling, collisions, and score state.
- */
 void frogger_update_logic(
     frogger_runtime *runtime,
     const GameInput *input,
@@ -281,8 +239,6 @@ void frogger_update_logic(
         }
         return;
     }
-
-    animation_player_update(&runtime->hop_anim, delta_time);
 
     if (runtime->hop_ease_timer > 0.0f) {
         runtime->hop_ease_timer -= delta_time;
@@ -308,7 +264,7 @@ void frogger_update_logic(
         }
     }
 
-    /* Buff Spawner: 20s gap -> guaranteed spawn within next 20s window */
+    // Alternate between a cooldown and a pickup-spawn window.
     if (!runtime->buff_window_active) {
         runtime->buff_cooldown_timer -= delta_time;
         if (runtime->buff_cooldown_timer <= 0.0f) {
@@ -325,10 +281,9 @@ void frogger_update_logic(
         }
     }
 
-    /* 1. Capture directional input */
+    // Queue inputs until the current hop finishes.
     grid_movement_handler(runtime->input_buffer, input, &runtime->buffered_amt, 3);
 
-    /* 2. Consume buffered input when ready */
     if (runtime->hop_ease_timer <= 0.0f) {
         GridDirection direction;
 
@@ -356,6 +311,8 @@ void frogger_update_logic(
                     street_row_is_blocked(dest, target_col);
 
                 if (!blocked) {
+                    runtime->hop_offset_x = runtime->player_float_x - (float)target_col;
+                    runtime->hop_offset_y = (float)runtime->player.posY - (float)target_row;
                     runtime->player.posX = target_col;
                     runtime->player.posY = target_row;
 
@@ -373,7 +330,7 @@ void frogger_update_logic(
         }
     }
 
-    /* 7. Continuous Upward Camera Scroll (Frozen while Kwek-Kwek is active!) */
+    // Kwek-Kwek freezes normal scrolling; camera catch-up can still occur.
     float dynamic_scroll = 0.65f + (float)runtime->score * 0.008f;
     if (dynamic_scroll > 2.2f)
         dynamic_scroll = 2.2f;
@@ -402,11 +359,11 @@ void frogger_update_logic(
         return;
     }
 
-    /* 8. Update All Active Vehicles & Floating Planks */
     int first_active = (int)runtime->camera_row - 1;
     if (first_active < 0)
         first_active = 0;
 
+    // Advance vehicles and planks, wrapping them at lane boundaries.
     for (int r = first_active; r <= runtime->highest_generated_row; r++) {
         StreetRow *row = get_mutable_row(runtime, r);
         for (int i = 0; i < row->object_count; i++) {
@@ -421,7 +378,6 @@ void frogger_update_logic(
         }
     }
 
-    /* 9. Check Street-Food Pickup on Player's Row */
     if (runtime->active_pickup_type != PICKUP_NONE) {
         if (runtime->active_pickup_row < (int)runtime->camera_row - 1) {
             runtime->active_pickup_type = PICKUP_NONE;
@@ -444,9 +400,9 @@ void frogger_update_logic(
         }
     }
 
-    /* 10. Check Current Row Hazards */
     const StreetRow *curr = frogger_get_row(runtime, runtime->player.posY);
 
+    // Roads are hazardous without Fishball; water requires plank support.
     if (curr->type == LANE_KALSADA) {
         float px = runtime->player_float_x;
 
