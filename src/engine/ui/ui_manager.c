@@ -446,7 +446,7 @@ void ui_manager_draw(UIManager *ui) {
 
 
 void ui_manager_begin_container(
-    UIManager *ui,
+    const UIManager *ui,
     const char *id,
     UIContainerStyle style
 ) {

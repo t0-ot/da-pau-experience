@@ -101,7 +101,7 @@ void ui_manager_begin_root(
 );
 
 void ui_manager_begin_container(
-    UIManager *ui,
+    const UIManager *ui,
     const char *id,
     UIContainerStyle style
 );
