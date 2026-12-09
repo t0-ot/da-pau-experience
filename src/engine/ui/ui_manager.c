@@ -720,11 +720,52 @@ UIButtonStyle ui_manager_default_button_style(void) {
         .hover_color = { 85, 85, 115, 255 },
         .pressed_color = { 110, 110, 150, 255 },
 
+        .texture = TEXTURE_HANDLE_INVALID,
+        .hover_texture = TEXTURE_HANDLE_INVALID,
+        .pressed_texture = TEXTURE_HANDLE_INVALID,
+
         .text_color = RAYWHITE,
         .font_size = 24,
 
         .corner_radius = 0.2
     };
+}
+
+static TextureResource *ui_resolve_button_texture(
+    UIManager *ui,
+    UIButtonStyle style,
+    bool hovered,
+    bool pressed,
+    TextureHandle *selected
+) {
+    TextureHandle candidates[3];
+    size_t count = 0;
+
+    if (pressed) {
+        candidates[count++] = style.pressed_texture;
+        candidates[count++] = style.hover_texture;
+        candidates[count++] = style.texture;
+    } else if (hovered || style.focused) {
+        candidates[count++] = style.hover_texture;
+        candidates[count++] = style.texture;
+    } else {
+        candidates[count++] = style.texture;
+    }
+
+    for (size_t i = 0; i < count; i++) {
+        TextureResource *resource = asset_manager_resolve_texture(
+            ui->assets,
+            candidates[i],
+            NULL
+        );
+
+        if (resource != NULL) {
+            *selected = candidates[i];
+            return resource;
+        }
+    }
+
+    return NULL;
 }
 
 UIButtonResult ui_manager_button(UIManager *ui, const char *id, const char *label, UIButtonStyle style) {
@@ -759,6 +800,16 @@ UIButtonResult ui_manager_button(UIManager *ui, const char *id, const char *labe
     bool pressed = hovered && ui->input.mouse_left_down;
     bool activated = hovered && ui->input.mouse_left_pressed;
 
+    TextureHandle selected_texture = TEXTURE_HANDLE_INVALID;
+
+    TextureResource *texture_resource = ui_resolve_button_texture(
+        ui,
+        style,
+        hovered,
+        pressed,
+        &selected_texture
+    );
+
     Color background = style.color;
 
     if (pressed) {
@@ -767,14 +818,42 @@ UIButtonResult ui_manager_button(UIManager *ui, const char *id, const char *labe
         background = style.hover_color;
     }
 
+        UIImageData *image_data = NULL;
+
+        if (texture_resource != NULL) {
+            int texture_width = 0;
+            int texture_height = 0;
+
+            texture_backend_get_size(
+                texture_resource,
+                &texture_width,
+                &texture_height
+            );
+
+            if (texture_width > 0 && texture_height > 0) {
+                image_data = ui_create_image_data(
+                    ui,
+                    selected_texture,
+                    (Rectangle){
+                        0,
+                        0,
+                        (float)texture_width,
+                        (float)texture_height
+                    }
+                );
+            }
+        }
+
     Clay__OpenElement();
 
-    Clay__ConfigureOpenElement((Clay_ElementDeclaration) {
+    Clay_ElementDeclaration declaration = {
         .id = button_id,
 
         .layout = {
             .sizing = {
-                .width = style.width > 0 ? CLAY_SIZING_FIXED(style.width) : CLAY_SIZING_GROW(0),
+                .width = style.width > 0
+                    ? CLAY_SIZING_FIXED(style.width)
+                    : CLAY_SIZING_GROW(0),
                 .height = CLAY_SIZING_FIXED(style.height),
             },
 
@@ -786,12 +865,14 @@ UIButtonResult ui_manager_button(UIManager *ui, const char *id, const char *labe
             }
         },
 
-        .backgroundColor = {
-            background.r,
-            background.g,
-            background.b,
-            background.a
-        },
+        .backgroundColor = image_data
+            ? (Clay_Color){ 0, 0, 0, 0 }
+            : (Clay_Color){
+                background.r,
+                background.g,
+                background.b,
+                background.a
+            },
 
         .cornerRadius = {
             .topLeft = style.corner_radius,
@@ -799,7 +880,13 @@ UIButtonResult ui_manager_button(UIManager *ui, const char *id, const char *labe
             .bottomLeft = style.corner_radius,
             .bottomRight = style.corner_radius
         }
-    });
+    };
+
+    if (image_data != NULL) {
+        declaration.image.imageData = image_data;
+    }
+
+    Clay__ConfigureOpenElement(declaration);
 
     ui_manager_text(ui, label, (UITextStyle) {
         .font_size = style.font_size,

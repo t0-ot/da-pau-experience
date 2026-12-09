@@ -61,6 +61,8 @@ typedef struct {
     bool is_animating_out; /**< Whether the menu is transitioning out. */
     menu_choice_type pending_choice;
     ResourceGroupHandle assets; /**< Group owning this session's textures. */
+    TextureHandle button_default;
+    TextureHandle button_hovered;
     UIButtonResult button_results[TOTAL_MENU_ITEMS];
 } menu_runtime;
 
@@ -98,6 +100,10 @@ static ModuleInitResult menu_init(void *state, EngineContext *engine) {
 
     runtime->is_animating_out = false;
     runtime->assets = resource_group_manager_create_group(engine->groups);
+
+    runtime->button_default = asset_manager_load_texture(engine->assets, runtime->assets, "assets/button1.png").handle;
+
+    runtime->button_hovered = asset_manager_load_texture(engine->assets, runtime->assets, "assets/button2.png").handle;
 
     for (size_t i = 0; i < TOTAL_MENU_ITEMS; i++) {
         runtime->button_results[i] = (UIButtonResult){0};
@@ -254,6 +260,10 @@ static void menu_draw(void *state, EngineContext *engine) {
         UIButtonStyle style = ui_manager_default_button_style();
         style.width = 350;
         style.height = 60;
+
+        style.hover_texture = runtime->button_hovered;
+        style.texture = runtime->button_default;
+        style.pressed_texture = runtime->button_hovered;
 
         ui_manager_begin_container(engine->ui, "OptionGroup", (UIContainerStyle){
             .direction = UI_LAYOUT_VERTICAL,

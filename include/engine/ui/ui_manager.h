@@ -56,6 +56,11 @@ typedef struct {
     Color hover_color;
     Color pressed_color;
 
+    // Background textures
+    TextureHandle texture;
+    TextureHandle hover_texture;
+    TextureHandle pressed_texture;
+
     // Text
     Color text_color;
     unsigned short font_size;
