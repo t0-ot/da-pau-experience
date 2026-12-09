@@ -173,22 +173,14 @@ static void menu_draw(void *state, EngineContext *engine) {
     const int screen_height = GetScreenHeight();
 
     const char *title = MODULE_NAME;
-    const int title_size = 32;
+    const int title_size = 48;
 
-    int title_width = MeasureText(title, title_size);
+    float title_width = MeasureTextEx(GetFontDefault(), title, (float)title_size,1.0f).x;
 
-    int title_x = (screen_width - title_width) / 2;
-    int title_y = screen_height / 5;
+    float underline_width = title_width;
 
     if (runtime->is_animating_out) {
-        float movement = ease(runtime->animation_time, 0.0f, 100.0f, runtime->animation_duration);
-
-        if (runtime->selected_choice == MENU_CHOICE_PLAY_SNAKE) {
-            title_x += (int)movement;
-        }
-        else if (runtime->selected_choice == MENU_CHOICE_PLAY_TRON) {
-            title_y -= (int)movement;
-        }
+        underline_width += ease(runtime->animation_time, 0.0f, 100.0f, runtime->animation_duration);
     }
 
     Color pink = { 255, 105, 180, 255 };
@@ -216,10 +208,19 @@ static void menu_draw(void *state, EngineContext *engine) {
         .alignment = UI_TEXT_ALIGN_CENTER
     });
 
+    /* Draw a small decorative underline. */
+    ui_manager_begin_container(engine->ui, "TitleUnderline",
+        (UIContainerStyle){
+            .width = underline_width,
+            .height = 3,
+            .has_background = true,
+            .background_color = gold
+        }
+    );
+
     ui_manager_end_container(engine->ui);
 
-    /* Draw a small decorative underline. */
-    DrawLine(title_x, title_y + title_size + 8, title_x + title_width, title_y + title_size + 8, gold);
+    ui_manager_end_container(engine->ui);
 
     /* Hide the options while the menu transitions out. */
     if (!runtime->is_animating_out) {

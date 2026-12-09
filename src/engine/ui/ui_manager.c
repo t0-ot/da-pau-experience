@@ -6,6 +6,7 @@
 #define CLAY_IMPLEMENTATION
 #include "clay.h"
 
+#include <float.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -359,12 +360,15 @@ void ui_manager_draw(UIManager *ui) {
     }
 }
 
+
 void ui_manager_begin_container(
     UIManager *ui,
     const char *id,
     UIContainerStyle style
 ) {
-    if (!ui || !id) return;
+    if (!ui || !id) {
+        return;
+    }
 
     Clay_String clay_id = {
         .isStaticallyAllocated = false,
@@ -376,13 +380,42 @@ void ui_manager_begin_container(
 
     Clay__ConfigureOpenElement((Clay_ElementDeclaration){
         .id = Clay_GetElementId(clay_id),
+
         .layout = {
+            .sizing = {
+                .width = style.width > 0.0f
+                    ? CLAY_SIZING_FIXED(style.width)
+                    : CLAY_SIZING_FIT(0, FLT_MAX),
+
+                .height = style.height > 0.0f
+                    ? CLAY_SIZING_FIXED(style.height)
+                    : CLAY_SIZING_FIT(0, FLT_MAX)
+            },
+
             .layoutDirection = ui_to_clay_direction(style.direction),
+
             .childAlignment = {
                 .x = ui_to_clay_align_x(style.align_x),
                 .y = ui_to_clay_align_y(style.align_y)
             },
+
             .childGap = style.gap
+        },
+
+        .backgroundColor = style.has_background
+            ? (Clay_Color){
+                style.background_color.r,
+                style.background_color.g,
+                style.background_color.b,
+                style.background_color.a
+            }
+            : (Clay_Color){ 0, 0, 0, 0 },
+
+        .cornerRadius = {
+            .topLeft = style.corner_radius,
+            .topRight = style.corner_radius,
+            .bottomLeft = style.corner_radius,
+            .bottomRight = style.corner_radius
         }
     });
 }

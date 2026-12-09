@@ -31,9 +31,19 @@ typedef enum {
 
 typedef struct {
     UILayoutDirection direction;
+
     UIAlignment align_x;
     UIAlignment align_y;
+
     unsigned short gap;
+
+    float width;
+    float height;
+
+    bool has_background;
+    Color background_color;
+
+    float corner_radius;
 } UIContainerStyle;
 
 void ui_manager_begin_root(
