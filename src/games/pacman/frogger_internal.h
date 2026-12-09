@@ -9,12 +9,14 @@
 #define FROGGER_BUFFER_ROWS 24
 #define FROGGER_MAX_LANE_OBJECTS 4
 
+/** @brief Terrain category for a generated row. */
 typedef enum{
     Lane_sidewalk,
     Lane_kalsada,
     Lane_baha
 } Lane_type;
 
+/** @brief Kind of moving object in a lane. */
 typedef enum{
     Obj_motor,
     Obj_tricycle,
@@ -22,37 +24,41 @@ typedef enum{
     Obj_plank
 }Object_kind;
 
+/** @brief Moving object placed in a lane. */
 typedef struct{
-    float x;
-    float width;
-    Object_kind;
-    int color_idx;
+    float x; /**< Horizontal position. */
+    float width; /**< Object width. */
+    Object_kind; /**< Object category. */
+    int color_idx; /**< Palette index for rendering. */
 }Lane_object;
 
 
+/** @brief Generated road or water row. */
 typedef struct{
-    int world_row;
-    Lane_type type;
-    float speed;
-    bool blocked_cols[FROGGER_COLS];
-    Lane_object objects[FROGGER_MAX_LANE_OBJECTS];
-    int object_count;
+    int world_row; /**< Absolute row index in the world. */
+    Lane_type type; /**< Terrain category. */
+    float speed; /**< Horizontal movement speed. */
+    bool blocked_cols[FROGGER_COLS]; /**< Fixed blocked columns. */
+    Lane_object objects[FROGGER_MAX_LANE_OBJECTS]; /**< Moving lane objects. */
+    int object_count; /**< Number of active objects. */
 } Street_row;
 
+
+/** @brief Runtime data for the legacy Pacman Frogger module. */
 typedef struct frogger_runtime{
-    int player_col;
-    int player_row;
-    float player_float_x;
+    int player_col; /**< Player column. */
+    int player_row; /**< Player world row. */
+    float player_float_x; /**< Interpolated player horizontal position. */
 
 
-    float camera_row;
-    float scroll_speed;
+    float camera_row; /**< Camera offset in world rows. */
+    float scroll_speed; /**< Camera scroll rate. */
 
-    int score;
-    int current_hi_score;
-    bool game_over;
+    int score; /**< Current score. */
+    int current_hi_score; /**< Best score for this session. */
+    bool game_over; /**< Whether the session has ended. */
 
-    int highest_generated_row;
+    int highest_generated_row; /**< Highest row generated so far. */
     Street_riw rows[FROGGER_BUFFER_ROWS]
     }frogger_runtime;
 

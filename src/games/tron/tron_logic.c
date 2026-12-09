@@ -236,13 +236,15 @@ void enemy_lightcycle_ai(
     Segmented_entity *player,
     int distraction_modifier,
     int play_width,
-    int play_height
+    int play_height,
+    bool *enemy_just_died,
+    bool is_exploding[]
 ) {
     if (view_enemies == NULL || player == NULL) {
         return;
     }
 
-    if (view_enemies->enemy_amt <= 0 || view_enemies->enemy == NULL) {
+    if (view_enemies->enemy_amt == 0 || view_enemies->enemy == NULL) {
         return;
     }
 
@@ -486,6 +488,8 @@ void enemy_lightcycle_ai(
          */
         if (!found_safe_move) {
             view_enemies->enemy[i].alive = false;
+            *enemy_just_died = true;
+            is_exploding[i] = true;
             best_move = enemy_start;
         }
 
@@ -505,7 +509,7 @@ void enemy_lightcycle_ai(
 
 static void start_level_intro(tron_runtime *runtime) {
     runtime->level_starting = 1;
-    runtime->intro_timer = 3.0f;
+    runtime->intro_timer = 2.0f;
 }
 
 /**
@@ -513,66 +517,62 @@ static void start_level_intro(tron_runtime *runtime) {
  * @param runtime Pointer to the Tron runtime state.
  * @param play_width Width of the playable area in grid cells.
  */
-static void handle_player_death(tron_runtime *runtime, int play_width) {
-        runtime->enemy_distracted = 75;
-        runtime->enemy_move_timer = 0.0f,
-        runtime->enemy_move_interval = 0.20f,
-        runtime->level = 1,
-        start_level_intro(runtime);
+void handle_player_death(tron_runtime *runtime, int play_width) {
+    runtime->enemy_distracted = 75;
+    runtime->enemy_move_timer = 0.0f;
+    runtime->enemy_move_interval = 0.20f;
+    runtime->enemy_has_moved = false;
+    start_level_intro(runtime);
 
-        runtime->toggle_turbo = 0;
-        runtime->last_dir_input.posX = 0;
-        runtime->last_dir_input.posY = -1;
-        reset_entity(&runtime->player, 1, play_width / 2, 25);
+    runtime->toggle_turbo = 0;
+    runtime->has_moved = false;
+    runtime->enemy_just_died = false;
+    runtime->last_dir_input = DIR_UP;
+    runtime->move_timer = 0.0f;
+    runtime->buffered_dir_amt = 0;
 
-        for (int i = 0; i < runtime->view_enemies.enemy_amt; i++) {
-            runtime->view_enemies.enemy[i].alive = 1;
-            reset_entity(&runtime->view_enemies.enemy[i], 1, enemy_start_x[i], enemy_start_y[i]);
-        }
-        runtime->view_enemies.enemy_amt = 1;
+    for (int i = 0; i < MAX_INPUT_BUFFER; i++)
+        runtime->buffered_dir[i] = DIR_NONE;
+
+    reset_entity(&runtime->player, 1, play_width / 2, 25);
+    animation_player_reset(&runtime->player_explosion_player);
+
+    for (int i = 0; i < runtime->view_enemies.enemy_amt; i++) {
+        runtime->view_enemies.enemy[i].alive = 1;
+        runtime->view_enemies.isExploding[i] = false;
+        reset_entity(&runtime->view_enemies.enemy[i], 1, enemy_start_x[i], enemy_start_y[i]);
+        animation_player_reset(&runtime->enemy_explosion_player[i]);
+    }
+    runtime->view_enemies.enemy_amt = 1;
 }
 
-void update_tron_player(
-    tron_runtime *runtime,
-    int dx,
-    int dy,
-    int play_width,
-    int play_height
-) {
-    if ((dx != 0 || dy != 0) &&
-        !(dx == -runtime->last_dir_input.posX &&
-          dy == -runtime->last_dir_input.posY)) {
-        runtime->last_dir_input.posX = dx;
-        runtime->last_dir_input.posY = dy;
-    }
+void update_tron_player(tron_runtime *runtime) {
 
-    move_entity_segments(&runtime->player, &runtime->last_dir_input, play_width, play_height);
+    move_entity_segments(&runtime->player, grid_dir_to_point(runtime->last_dir_input), TRON_WIDTH, TRON_HEIGHT);
+    if (!runtime->has_moved)
+        runtime->has_moved = true;
     grow_entity(&runtime->player);
-    runtime->player.alive = check_seg_entity_life(&runtime->player, &runtime->last_dir_input, play_width, play_height);
+    runtime->player.alive = check_seg_entity_life(&runtime->player, grid_dir_to_point(runtime->last_dir_input), TRON_WIDTH, TRON_HEIGHT);
 
     for (int j = 0; j < runtime->view_enemies.enemy_amt; j++) {
-        //TODO FIX ENEMY COLLISION CHECK WITH PROPER RING BUFFER COLLISION CHECK
-        int collision = collision_check_both(&runtime->view_enemies.enemy[j].segments, &runtime->player.segments, 0);
+        int collision = segmented_collision_with_segmented_entity(&runtime->player, &runtime->view_enemies.enemy[j]);
 
-        if (collision > 0)
+        if (collision)
             runtime->player.alive = 0;
-    }
-
-    if (!runtime->player.alive) {
-        handle_player_death(runtime, play_width);
-        runtime->attempt_number++;
     }
 }
 
 void advance_tron_level(tron_runtime *runtime, int play_width) {
     runtime->view_enemies.enemy_amt = (runtime->level % 3) +1;
+    runtime->has_moved = false;
+    runtime->enemy_has_moved = false;
     runtime->level++;
     start_level_intro(runtime);
-    runtime->last_dir_input.posX = 0;
-    runtime->last_dir_input.posY = -1;
+    runtime->last_dir_input = DIR_UP;
     reset_entity(&runtime->player, 1, play_width / 2, 25);
     for (int j = 0; j < runtime->view_enemies.enemy_amt; j++) {
         reset_entity(&runtime->view_enemies.enemy[j], 1, enemy_start_x[j], enemy_start_y[j]);
+        animation_player_reset(&runtime->enemy_explosion_player[j]);
     }
     int distract_deduct = 0;
     if (runtime->level < 6) {

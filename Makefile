@@ -2,12 +2,13 @@
 CC = gcc
 TARGET_NAME = Da-Pau-Launching-Experience
 RAYLIB_DIR = external/raylib/src
+CLAY_DIR = external/clay
 
 # Recursively find all .c files in src/
 SRC := $(wildcard src/*.c src/*/*.c src/*/*/*.c)
 
 # Common flags
-BASE_CFLAGS = -Wall -Wextra -Iinclude -I$(RAYLIB_DIR)
+BASE_CFLAGS = -std=c23 -Wall -Wextra -Iinclude -I$(RAYLIB_DIR) -I$(CLAY_DIR)
 
 # OS-specific configuration
 ifeq ($(OS),Windows_NT)

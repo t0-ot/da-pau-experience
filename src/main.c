@@ -3,7 +3,9 @@
  * @brief Application entry point and engine initialization.
  */
 
+#include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
 #include <time.h>
 
 #include "engine/session.h"
@@ -14,6 +16,7 @@
 #include "engine/resources/resource_group_manager_internal.h"
 #include "engine/assets/asset_manager_internal.h"
 #include "engine/audio/audio_manager_internal.h"
+#include "engine/ui/ui_manager_internal.h"
 #include "app/game_registry.h"
 
 /**
@@ -28,6 +31,7 @@
  */
 int main(void) {
     srand((unsigned int)time(NULL));
+    bool application_failed = false;
 
     /* Initialize the graphics window. */
     if (!renderer_init(1280, 720, "Da Pau Launching Experience"))
@@ -67,11 +71,23 @@ int main(void) {
         return EXIT_FAILURE;
     }
 
+    UIManager *ui = ui_manager_create(assets);
+
+    if (ui == NULL) {
+        audio_manager_destroy(audio);
+        audio_device_close();
+        asset_manager_destroy(assets);
+        resource_group_manager_destroy(groups);
+        renderer_close();
+        return EXIT_FAILURE;
+    }
+
     /* Assemble the engine context. */
     EngineContext engine = {
         .assets = assets,
         .audio = audio,
-        .groups = groups
+        .groups = groups,
+        .ui = ui
     };
 
     /* Initialize centralized input handling. */
@@ -79,38 +95,51 @@ int main(void) {
 
     /* Initialize the game session. */
     GameSession session;
+
     session_init(&session, &engine);
 
     /* Begin with the main menu. */
     const Game_Entry *next_game = game_registry_fetch_menu();
 
-    while (session.is_running && next_game != NULL) {
+    while (session.is_running) {
+        if (next_game == NULL) {
+            fprintf(stderr, "[GAME_REGISTRY_ERROR] Failed to retrieve the next game module\n");
+            application_failed = true;
+            break;
+        }
 
-        if (!session_set_module(&session, next_game->module)) {
+        SessionResult result = session_set_module(&session, next_game->module);
+
+        if (result != SESSION_SUCCESS) {
+            session_print_error(result);
+            application_failed = true;
             session.is_running = false;
             break;
         }
 
-        ModuleAction action = session_run(&session);
+        ModuleActionResult action = session_run(&session);
 
-        if (action == MODULE_QUIT)
-            break;
+        if (action == MODULE_ACTION_FINISHED)
+            next_game = game_registry_get_next(session.current_module, session.current_state);
+        else if (action == MODULE_ACTION_QUIT)
+            session.is_running = 0;
+        else {
+            session.is_running = 0;
+            application_failed = true;
+            module_print_action_error(action);
+        }
 
-        next_game = game_registry_get_next(
-            session.current_module,
-            session.current_state,
-            action
-        );
     }
 
     /* Release session and graphics resources. */
     session_cleanup(&session);
     audio_manager_destroy(audio);
+    ui_manager_destroy(ui);
     asset_manager_destroy(assets);
     resource_group_manager_destroy(groups);
 
     audio_device_close();
     renderer_close();
 
-    return EXIT_SUCCESS;
+    return application_failed ? EXIT_FAILURE : EXIT_SUCCESS;
 }

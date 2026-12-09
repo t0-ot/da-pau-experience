@@ -11,47 +11,63 @@
 /* -------------------------------------------------- */
 
 typedef enum {
-    MUSIC_STATE_STOPPED,
-    MUSIC_STATE_PLAYING,
-    MUSIC_STATE_PAUSED
+    MUSIC_STATE_STOPPED, /**< No music is currently playing. */
+    MUSIC_STATE_PLAYING, /**< Music playback is active. */
+    MUSIC_STATE_PAUSED /**< Music playback is paused. */
 } MusicPlaybackState;
 
 typedef struct {
     uint32_t generation;
     bool active;
 
-    char *path;
-    MusicResource *resource;
+    AudioStreamResource *resource;
 
     ResourceGroupHandle owner;
-    AudioError load_error;
+} AudioStreamSlot;
+
+/** @brief Slot metadata and backend resource for one loaded music file. */
+typedef struct {
+    uint32_t generation; /**< Handle generation for this slot. */
+    bool active; /**< Whether the slot currently owns a music entry. */
+
+    char *path; /**< Duplicated path used for per-group reuse. */
+    MusicResource *resource; /**< Backend music resource, if loading succeeded. */
+
+    ResourceGroupHandle owner; /**< Group responsible for this resource's lifetime. */
+    AudioError load_error; /**< Error from the most recent load attempt. */
 } MusicSlot;
 
+/** @brief Slot metadata and backend resource for one loaded sound file. */
 typedef struct {
-    uint32_t generation;
-    bool active;
+    uint32_t generation; /**< Handle generation for this slot. */
+    bool active; /**< Whether the slot currently owns a sound entry. */
 
-    char *path;
-    SoundResource *resource;
+    char *path; /**< Duplicated path used for per-group reuse. */
+    SoundResource *resource; /**< Backend sound resource, if loading succeeded. */
 
-    ResourceGroupHandle owner;
-    AudioError load_error;
+    ResourceGroupHandle owner; /**< Group responsible for this resource's lifetime. */
+    AudioError load_error; /**< Error from the most recent load attempt. */
 } SoundSlot;
 
+/** @brief Audio resources and playback state owned by the audio subsystem. */
 struct AudioManager {
-    ResourceGroupManager *groups;
+    ResourceGroupManager *groups; /**< Manager that owns audio resource groups. */
 
-    MusicSlot *music;
-    SoundSlot *sounds;
+    MusicSlot *music; /**< Dynamically allocated music slots. */
+    SoundSlot *sounds; /**< Dynamically allocated sound slots. */
+    AudioStreamSlot *streams;
 
-    size_t music_count;
-    size_t music_capacity;
+    size_t stream_count;
+    size_t stream_capacity;
 
-    size_t sound_count;
-    size_t sound_capacity;
+    size_t music_count; /**< Number of music slots in use. */
+    size_t music_capacity; /**< Allocated number of music slots. */
 
-    MusicHandle active_music;
-    MusicPlaybackState music_state;
+    size_t sound_count; /**< Number of sound slots in use. */
+    size_t sound_capacity; /**< Allocated number of sound slots. */
+
+    MusicHandle active_music; /**< Handle of the currently selected music. */
+    MusicPlaybackState music_state; /**< Current music playback state. */
 };
 
 /* -------------------------------------------------- */
@@ -102,6 +118,19 @@ static bool sound_is_valid(const AudioManager *manager, SoundHandle sound) {
     return slot->active && slot->generation == sound.generation;
 }
 
+static bool stream_is_valid(const AudioManager *manager, AudioStreamHandle stream) {
+    if (manager == NULL || stream.generation == 0)
+        return false;
+
+    if (stream.index >= manager->stream_count)
+        return false;
+
+    const AudioStreamSlot *slot = &manager->streams[stream.index];
+
+    return slot->active && slot->generation == stream.generation;
+}
+
+
 static MusicLoadResult make_music_error(AudioError error) {
     MusicLoadResult result = {
         .handle = MUSIC_HANDLE_INVALID,
@@ -119,6 +148,14 @@ static SoundLoadResult make_sound_error(AudioError error) {
         .reused = false
     };
 
+    return result;
+}
+
+static AudioStreamCreateResult make_stream_error(AudioError error) {
+    AudioStreamCreateResult result = {
+        .handle = AUDIO_STREAM_HANDLE_INVALID,
+        .error = error,
+    };
     return result;
 }
 
@@ -180,6 +217,38 @@ static bool grow_sound_slots(AudioManager *manager) {
     return true;
 }
 
+static bool grow_stream_slots(AudioManager *manager) {
+    size_t old_capacity = manager->stream_capacity;
+
+    if (old_capacity > SIZE_MAX / 2)
+        return false;
+
+    size_t new_capacity = old_capacity == 0 ? 4 : old_capacity * 2;
+
+    if (new_capacity > UINT32_MAX ||
+        new_capacity > SIZE_MAX / sizeof(AudioStreamSlot))
+        return false;
+
+    AudioStreamSlot *slots = realloc(
+        manager->streams,
+        new_capacity * sizeof(*slots)
+    );
+
+    if (slots == NULL)
+        return false;
+
+    manager->streams = slots;
+
+    for (size_t i = old_capacity; i < new_capacity; i++) {
+        slots[i] = (AudioStreamSlot){0};
+        slots[i].generation = 1;
+    }
+
+    manager->stream_capacity = new_capacity;
+
+    return true;
+}
+
 /* -------------------------------------------------- */
 /* Audio Cleanup                                      */
 /* -------------------------------------------------- */
@@ -209,6 +278,18 @@ static void unload_sound_slot(SoundSlot *slot) {
 
     slot->resource = NULL;
     slot->path = NULL;
+    slot->active = false;
+
+    slot->generation = next_generation(slot->generation);
+}
+
+static void unload_stream_slot(AudioStreamSlot *slot) {
+    if (slot == NULL || !slot->active)
+        return;
+
+    audio_backend_unload_stream(slot->resource);
+
+    slot->resource = NULL;
     slot->active = false;
 
     slot->generation = next_generation(slot->generation);
@@ -247,6 +328,19 @@ static void audio_manager_cleanup_group(void *context, ResourceGroupHandle group
         if (sound->owner.index == group.index &&
             sound->owner.generation == group.generation) {
             unload_sound_slot(sound);
+        }
+    }
+
+    for (size_t i = 0; i < manager->stream_count; i++) {
+        AudioStreamSlot *audio_stream = &manager->streams[i];
+
+        if (!audio_stream->active)
+            continue;
+
+        if (audio_stream->owner.index == group.index &&
+            audio_stream->owner.generation == group.generation) {
+
+            unload_stream_slot(audio_stream);
         }
     }
 }
@@ -318,11 +412,106 @@ void audio_manager_destroy(AudioManager *manager) {
     for (size_t i = 0; i < manager->sound_count; i++)
         unload_sound_slot(&manager->sounds[i]);
 
+    for (size_t i = 0; i < manager->stream_count; i++)
+        unload_stream_slot(&manager->streams[i]);
+
     free(manager->music);
     free(manager->sounds);
+    free(manager->streams);
     free(manager);
 }
+/* -------------------------------------------------- */
+/* Stream Management                                  */
+/* -------------------------------------------------- */
 
+AudioStreamCreateResult audio_manager_create_stream(AudioManager *manager, ResourceGroupHandle group, AudioStreamData stream_data) {
+    if (manager == NULL)
+        return make_stream_error(AUDIO_ERROR_INVALID_ARGUMENT);
+
+    if (!resource_group_manager_is_valid(manager->groups, group))
+        return make_stream_error(AUDIO_ERROR_INVALID_GROUP);
+
+    if (stream_data.sample_rate == 0 ||
+        stream_data.sample_size == 0 ||
+        stream_data.channels == 0 ||
+        stream_data.processor == NULL) {
+        return make_stream_error(AUDIO_ERROR_INVALID_ARGUMENT);
+    }
+    size_t index;
+
+    for (index = 0; index < manager->stream_count; index++) {
+        if (!manager->streams[index].active)
+            break;
+    }
+
+    bool new_slot = false;
+
+    if (index == manager->stream_count) {
+        if (manager->stream_count == manager->stream_capacity) {
+            if (!grow_stream_slots(manager))
+                return make_stream_error(AUDIO_ERROR_OUT_OF_MEMORY);
+        }
+
+        new_slot = true;
+    }
+
+    AudioStreamResource *resource = NULL;
+    AudioStreamSlot *slot = &manager->streams[index];
+
+    /* Load the audio stream in frfr */
+    AudioBackendResult backend_result = audio_backend_create_stream(stream_data, &resource);
+
+    if (backend_result != AUDIO_BACKEND_SUCCESS) {
+        AudioError error = backend_result == AUDIO_BACKEND_OUT_OF_MEMORY
+            ? AUDIO_ERROR_OUT_OF_MEMORY
+            : AUDIO_ERROR_BACKEND;
+
+        return make_stream_error(error);
+    }
+
+    /*start Commiting newly created stuff into the slot*/
+    slot->resource = resource;
+    slot->owner = group;
+    slot->active = true;
+
+    if (new_slot)
+        manager->stream_count++;
+
+    return (AudioStreamCreateResult){
+        .handle = {
+            .index = (uint32_t)index,
+            .generation = slot->generation
+        },
+        .error = AUDIO_ERROR_NONE
+    };
+}
+
+bool audio_manager_play_stream(AudioManager *manager, AudioStreamHandle stream) {
+    if (!stream_is_valid(manager, stream))
+        return false;
+
+    const AudioStreamSlot *slot = &manager->streams[stream.index];
+
+    if (slot->resource == NULL)
+        return false;
+
+    audio_backend_play_stream(slot->resource);
+    return true;
+}
+
+// cppcheck-suppress unusedFunction
+bool audio_manager_stop_stream(AudioManager *manager, AudioStreamHandle stream){
+    if (!stream_is_valid(manager, stream))
+        return false;
+
+    const AudioStreamSlot *slot = &manager->streams[stream.index];
+
+    if (slot->resource == NULL)
+        return false;
+
+    audio_backend_stop_stream(slot->resource);
+    return true;
+}
 /* -------------------------------------------------- */
 /* Sound Management                                   */
 /* -------------------------------------------------- */
@@ -445,6 +634,19 @@ bool audio_manager_play_sound(AudioManager *manager, SoundHandle sound) {
 
     return true;
 }
+
+bool audio_manager_is_sound_playing(AudioManager *manager, SoundHandle sound) {
+    if (!sound_is_valid(manager, sound))
+        return false;
+
+    const SoundSlot *slot = &manager->sounds[sound.index];
+
+    if (slot->resource == NULL)
+        return false;
+
+    return audio_backend_sound_is_playing(slot->resource);
+}
+
 
 /* -------------------------------------------------- */
 /* Music Management                                   */

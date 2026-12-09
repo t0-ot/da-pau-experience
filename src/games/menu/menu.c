@@ -1,4 +1,3 @@
-
 /**
  * @file menu.c
  * @brief Main menu logic and Raylib rendering.
@@ -12,6 +11,10 @@
 #include "games/menu/menu.h"
 #include "engine/utils.h"
 #include "engine/core/game_input.h"
+#include "engine/core/engine_context.h"
+#include "engine/ui/ui_manager.h"
+#include "engine/assets/asset_manager.h"
+#include "engine/resources/resource_group_manager.h"
 
 /** @brief Window-independent title displayed by the menu. */
 #define MODULE_NAME "-+ Da Pau Launching Experience +-"
@@ -28,26 +31,12 @@ typedef struct {
 } MenuConfig;
 
 /**
- * @brief Runtime state owned by the main menu module.
- */
-typedef struct {
-    int highlighted_choice; /**< Index of the currently highlighted option. */
-    menu_choice_type selected_choice; /**< Choice confirmed by the player. */
-
-    float input_cooldown; /**< Remaining delay before another navigation input. */
-    float animation_time; /**< Elapsed time of the exit animation. */
-    float animation_duration; /**< Total duration of the exit animation. */
-
-    bool is_animating_out; /**< Whether the menu is transitioning out. */
-} MenuRuntime;
-
-/**
  * @brief Static menu option definitions.
  */
 static const MenuConfig MENU_REGISTRY[] = {
     { "SNAKE",     MENU_CHOICE_PLAY_SNAKE },
     { "TRON",      MENU_CHOICE_PLAY_TRON },
-    { "FRUIT CATCHER",    MENU_CHOICE_PLAY_FRUITCATCHER},   
+    { "FRUIT CATCHER",    MENU_CHOICE_PLAY_FRUITCATCHER},
     {"TAWID KALSADA", MENU_CHOICE_PLAY_FROGGER},
     { "QUIT GAME", MENU_CHOICE_QUIT }
 };
@@ -57,13 +46,50 @@ static const MenuConfig MENU_REGISTRY[] = {
  */
 #define TOTAL_MENU_ITEMS (sizeof(MENU_REGISTRY) / sizeof(MENU_REGISTRY[0]))
 
+
+/**
+ * @brief Runtime state owned by the main menu module.
+ */
+typedef struct {
+    int highlighted_choice; /**< Index of the currently highlighted option. */
+
+    float input_cooldown; /**< Remaining delay before another navigation input. */
+    float animation_time; /**< Elapsed time of the exit animation. */
+    float animation_duration; /**< Total duration of the exit animation. */
+
+    menu_choice_type selected_choice; /**< Choice confirmed by the player. */
+    bool is_animating_out; /**< Whether the menu is transitioning out. */
+    menu_choice_type pending_choice;
+    ResourceGroupHandle assets; /**< Group owning this session's textures. */
+    TextureHandle button_default;
+    TextureHandle button_hovered;
+    UIButtonResult button_results[TOTAL_MENU_ITEMS];
+} menu_runtime;
+
+static void menu_select_choice(
+    menu_runtime *runtime,
+    menu_choice_type choice
+) {
+    if (choice == MENU_CHOICE_NONE)
+        return;
+
+    runtime->selected_choice = choice;
+    runtime->is_animating_out = true;
+    runtime->animation_time = 0.0f;
+}
+
 /**
  * @brief Initializes the menu runtime state.
  *
  * @param state Pointer to allocated menu runtime memory.
+ * @param engine Shared engine services (unused by the menu).
+ * @return MODULE_INIT_SUCCESS when the menu state is initialized.
  */
-static void menu_init(void *state, EngineContext *engine) {
-    MenuRuntime *runtime = state;
+static ModuleInitResult menu_init(void *state, EngineContext *engine) {
+    menu_runtime *runtime = state;
+
+    if (runtime == NULL)
+        return MODULE_INIT_ERROR_STATE_DATA;
 
     runtime->highlighted_choice = 0;
     runtime->selected_choice = MENU_CHOICE_NONE;
@@ -73,6 +99,17 @@ static void menu_init(void *state, EngineContext *engine) {
     runtime->animation_duration = 0.65f;
 
     runtime->is_animating_out = false;
+    runtime->assets = resource_group_manager_create_group(engine->groups);
+
+    runtime->button_default = asset_manager_load_texture(engine->assets, runtime->assets, "assets/button1.png").handle;
+
+    runtime->button_hovered = asset_manager_load_texture(engine->assets, runtime->assets, "assets/button2.png").handle;
+
+    for (size_t i = 0; i < TOTAL_MENU_ITEMS; i++) {
+        runtime->button_results[i] = (UIButtonResult){0};
+    }
+
+    return MODULE_INIT_SUCCESS;
 }
 
 /**
@@ -81,33 +118,48 @@ static void menu_init(void *state, EngineContext *engine) {
  * @param state Pointer to menu runtime state.
  * @param input Current frame's input snapshot.
  * @param delta_time Time elapsed since the previous frame.
+ * @param engine Shared engine services (unused by the menu).
  * @return MODULE_FINISHED when an option is selected; otherwise MODULE_CONTINUE.
  */
-static ModuleAction menu_update(
+static ModuleActionResult menu_update(
     void *state,
     const GameInput *input,
     float delta_time,
     EngineContext *engine
 ) {
-    MenuRuntime *runtime = state;
+    menu_runtime *runtime = state;
 
     if (runtime == NULL || input == NULL)
-        return MODULE_QUIT;
+        return MODULE_ACTION_QUIT;
 
     if (runtime->is_animating_out) {
         runtime->animation_time += delta_time;
 
         if (runtime->animation_time >= runtime->animation_duration)
-            return MODULE_FINISHED;
+            return MODULE_ACTION_FINISHED;
 
-        return MODULE_CONTINUE;
+        return MODULE_ACTION_CONTINUE;
+    }
+
+    // Process mouse interactions from the previous frame.
+    for (size_t i = 0; i < TOTAL_MENU_ITEMS; i++) {
+        UIButtonResult result = runtime->button_results[i];
+
+        if (result.hovered) {
+            runtime->highlighted_choice = (int)i;
+        }
+
+        if (result.clicked) {
+            menu_select_choice(runtime, MENU_REGISTRY[i].choice);
+            return MODULE_ACTION_CONTINUE;
+        }
     }
 
     if (runtime->input_cooldown > 0.0f)
         runtime->input_cooldown -= delta_time;
 
     if (runtime->input_cooldown <= 0.0f) {
-        if (input->up) {
+        if (input->up_pressed) {
             runtime->highlighted_choice--;
 
             if (runtime->highlighted_choice < 0)
@@ -115,7 +167,7 @@ static ModuleAction menu_update(
 
             runtime->input_cooldown = MENU_INPUT_INTERVAL;
         }
-        else if (input->down) {
+        else if (input->down_pressed) {
             runtime->highlighted_choice++;
 
             if (runtime->highlighted_choice >= (int)TOTAL_MENU_ITEMS)
@@ -133,86 +185,125 @@ static ModuleAction menu_update(
         runtime->animation_time = 0.0f;
     }
 
-    return MODULE_CONTINUE;
+    return MODULE_ACTION_CONTINUE;
 }
 
 /**
  * @brief Draws the menu using Raylib.
  *
  * @param state Pointer to menu runtime state.
+ * @param engine Shared engine services (unused by menu drawing).
  */
 static void menu_draw(void *state, EngineContext *engine) {
-    const MenuRuntime *runtime = state;
+    menu_runtime *runtime = state;
 
     if (runtime == NULL)
         return;
 
-    const int screen_width = GetScreenWidth();
     const int screen_height = GetScreenHeight();
 
     const char *title = MODULE_NAME;
-    const int title_size = 32;
+    const int title_size = 48;
 
-    int title_width = MeasureText(title, title_size);
+    float title_width = MeasureTextEx(GetFontDefault(), title, (float)title_size,1.0f).x;
 
-    int title_x = (screen_width - title_width) / 2;
-    int title_y = screen_height / 5;
+    float underline_width = title_width;
 
     if (runtime->is_animating_out) {
-        float movement = ease(runtime->animation_time, 0.0f, 100.0f, runtime->animation_duration);
-
-        if (runtime->selected_choice == MENU_CHOICE_PLAY_SNAKE) {
-            title_x += (int)movement;
-        }
-        else if (runtime->selected_choice == MENU_CHOICE_PLAY_TRON) {
-            title_y -= (int)movement;
-        }
+        underline_width += ease(runtime->animation_time, 0.0f, 100.0f, runtime->animation_duration);
     }
 
     Color pink = { 255, 105, 180, 255 };
     Color gold = { 255, 215, 0, 255 };
 
-    DrawText(title, title_x, title_y, title_size, pink);
+    //make da root container
+    ui_manager_begin_root(engine->ui, (UIContainerStyle){
+        .direction = UI_LAYOUT_VERTICAL,
+        .align_x = UI_ALIGN_CENTER,
+        .align_y = UI_ALIGN_CENTER,
+        .gap = 60
+    });
+
+    //start a clay container something like that HHAHAHA
+    ui_manager_begin_container(engine->ui, "TitleGroup", (UIContainerStyle){
+        .direction = UI_LAYOUT_VERTICAL,
+        .align_x = UI_ALIGN_CENTER,
+        .align_y = UI_ALIGN_CENTER,
+        .gap = 8
+    });
+
+
+    ui_manager_text(engine->ui, title, (UITextStyle){
+        .font_size = 48,
+        .color = pink,
+        .alignment = UI_TEXT_ALIGN_CENTER
+    });
 
     /* Draw a small decorative underline. */
-    DrawLine(title_x, title_y + title_size + 8, title_x + title_width, title_y + title_size + 8, gold);
+    ui_manager_begin_container(engine->ui, "TitleUnderline",
+        (UIContainerStyle){
+            .width = underline_width,
+            .height = 3,
+            .has_background = true,
+            .background_color = gold
+        }
+    );
+
+    ui_manager_end_container(engine->ui);
+
+    ui_manager_end_container(engine->ui);
 
     /* Hide the options while the menu transitions out. */
-    if (runtime->is_animating_out)
-        return;
+    if (!runtime->is_animating_out) {
 
-    const int option_size = 28;
-    const int option_spacing = 55;
+        UIButtonStyle style = ui_manager_default_button_style();
+        style.width = 350;
+        style.height = 60;
 
-    int first_option_y = screen_height / 2;
+        style.hover_texture = runtime->button_hovered;
+        style.texture = runtime->button_default;
+        style.pressed_texture = runtime->button_hovered;
 
-    for (size_t i = 0; i < TOTAL_MENU_ITEMS; i++) {
-        const char *option = MENU_REGISTRY[i].text;
+        ui_manager_begin_container(engine->ui, "OptionGroup", (UIContainerStyle){
+            .direction = UI_LAYOUT_VERTICAL,
+            .align_x = UI_ALIGN_CENTER,
+            .align_y = UI_ALIGN_CENTER,
+            .gap = 12,
+        });
 
-        int option_width = MeasureText(option, option_size);
-        int option_x = (screen_width - option_width) / 2;
-        int option_y = first_option_y + (int)i * option_spacing;
+        for (size_t i = 0; i < TOTAL_MENU_ITEMS; i++) {
+            style.focused = ((int)i == runtime->highlighted_choice);
 
-        Color option_color = ((int)i == runtime->highlighted_choice) ? GREEN : WHITE;
+            runtime->button_results[i] = ui_manager_button(
+                engine->ui,
+                MENU_REGISTRY[i].text,
+                MENU_REGISTRY[i].text,
+                style
+            );
+        }
 
-        DrawText(option, option_x, option_y, option_size, option_color);
+        ui_manager_end_container(engine->ui);
+
+        DrawText("Use UP/DOWN to navigate and ENTER to select", 40, screen_height - 50, 16, GRAY );
     }
-
-    DrawText("Use UP/DOWN to navigate and ENTER to select", 40, screen_height - 50, 16, GRAY );
+    ui_manager_end_container(engine->ui);
 }
 
-/**
- * @brief Cleans up resources owned by the menu.
- *
- * The session owns and frees the runtime state itself.
- *
- * @param state Pointer to menu runtime state.
- */
+static void menu_cleanup(void *state, EngineContext *engine) {
+    const menu_runtime *runtime = state;
+
+    if (runtime == NULL)
+        return;
+
+    resource_group_manager_destroy_group(engine->groups, runtime->assets);
+}
+
+/** @brief Returns the menu choice saved before the menu module finished. */
 menu_choice_type menu_get_exit_choice(const void *state) {
     if (state == NULL)
         return MENU_CHOICE_NONE;
 
-    const MenuRuntime *runtime = state;
+    const menu_runtime *runtime = state;
     return runtime->selected_choice;
 }
 
@@ -220,8 +311,9 @@ menu_choice_type menu_get_exit_choice(const void *state) {
  * @brief Main menu module definition.
  */
 const GameModule menu_module = {
-    .state_size = sizeof(MenuRuntime),
+    .state_size = sizeof(menu_runtime),
     .init = menu_init,
     .update = menu_update,
+    .cleanup = menu_cleanup,
     .draw = menu_draw,
 };

@@ -1,3 +1,7 @@
+/**
+ * @file game_registry.c
+ * @brief application registry C source file that manages the available games and game selection.
+ */
 #include <stdio.h>
 #include <stddef.h>
 
@@ -45,8 +49,7 @@ static const Game_Entry *game_registry_get_entry(menu_choice_type choice) {
     return NULL;
 }
 
-const Game_Entry *game_registry_get_next(const GameModule *current_mod, const void *state, ModuleAction action) {
-    (void)action;
+const Game_Entry *game_registry_get_next(const GameModule *current_mod, const void *state) {
 
     if (current_mod == &menu_module) {
         menu_choice_type choice = menu_get_exit_choice(state);

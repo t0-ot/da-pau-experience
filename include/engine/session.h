@@ -10,11 +10,30 @@
 #define SESSION_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
-enum ModuleAction : int;
-typedef enum ModuleAction ModuleAction;
+enum ModuleActionResult : uint8_t;
+typedef enum ModuleActionResult ModuleActionResult;
 typedef struct GameModule GameModule;
 typedef struct EngineContext EngineContext;
+
+/**
+ * @brief Result codes returned when validating or activating a session module.
+ */
+typedef enum SessionResult : uint8_t {
+    SESSION_SUCCESS, /**< Session operation completed successfully. */
+    SESSION_ERROR_INVALID_SESSION, /**< Session or its engine context is invalid. */
+    SESSION_ERROR_INVALID_MODULE, /**< Module or required callback is invalid. */
+    SESSION_ERROR_INVALID_MODULE_STATE, /**< Module has no runtime state storage. */
+    SESSION_ERROR_MODULE_ALLOCATION, /**< Runtime-state allocation failed. */
+    SESSION_ERROR_MODULE_INITIALIZATION /**< Module initialization failed. */
+} SessionResult;
+
+/**
+ * @brief Prints a session error to standard error.
+ * @param result Session result to describe.
+ */
+void session_print_error(SessionResult result);
 
 /**
  * @brief Holds the state of the currently active game session.
@@ -25,7 +44,7 @@ typedef struct EngineContext EngineContext;
 typedef struct {
     const GameModule *current_module; /**< Currently active game module. */
     void *current_state;              /**< Runtime state allocated for the active module. */
-    EngineContext *engine;
+    EngineContext *engine;            /**< Shared engine services used by the session. */
     bool is_running;                  /**< Whether the session is still running. */
 } GameSession;
 
@@ -33,6 +52,7 @@ typedef struct {
  * @brief Initializes a game session.
  *
  * @param session Pointer to the session to initialize.
+ * @param engine Shared engine services; the caller retains ownership.
  */
 void session_init(GameSession *session, EngineContext *engine);
 
@@ -46,7 +66,7 @@ void session_init(GameSession *session, EngineContext *engine);
  * @param module Game module to activate.
  * @return true if the module was successfully activated, false otherwise.
  */
-bool session_set_module(
+SessionResult session_set_module(
     GameSession *session,
     const GameModule *module
 );
@@ -57,7 +77,7 @@ bool session_set_module(
  * @param session Pointer to the active session.
  * @return The action returned by the active module or the session.
  */
-ModuleAction session_run(GameSession *session);
+ModuleActionResult session_run(GameSession *session);
 
 /**
  * @brief Releases the active module's resources and session state.

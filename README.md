@@ -1,6 +1,14 @@
 # Da Pau Launching Experience 🎮
 > An Unbeaten Launching Experience
 
+![Language](https://img.shields.io/badge/Language-C-A8B9CC?style=for-the-badge&logo=c&logoColor=white)
+&nbsp;&nbsp;
+![Library](https://img.shields.io/badge/Made_with-raylib-000000?style=for-the-badge&logo=raylib&logoColor=white)
+&nbsp;&nbsp;
+![Build Status](https://img.shields.io/github/actions/workflow/status/t0-ot/da-pau-experience/ci.yml?style=for-the-badge)
+
+
+
 **Da-Pau** is a modular multi-game application written in C, built around a shared game-engine architecture. What started as a simple terminal-based Snake game and a way to practice C programming has gradually evolved into a unified application where multiple games can be launched and played through a single interface.
 
 The project serves both as a fun side project and an ongoing exploration of game development, software architecture, the C programming language, and our schools final machine problem output.
@@ -25,7 +33,8 @@ The goal is to create a cohesive gaming experience while keeping the architectur
 - **Input System** – Shared input handling and movement utilities.
 - **Game Module System** – A common interface for initializing, updating, rendering, and cleaning up individual games.
 - **Storage System** – Persistent storage utilities, including high-score management.
-- **Animation System** – A developing animation subsystem for spritesheet-based animations.
+- **Animation System** – An animation subsystem for spritesheet-based animations.
+- **Sound System** - A sound subsystem for loading music, soundfx, and generating audio streams.
 
 ### Games
 - Multiple independently developed games integrated into one application.
@@ -33,19 +42,40 @@ The goal is to create a cohesive gaming experience while keeping the architectur
 
 ## 🛠️ Built With
 
-- **C** – Primary programming language.
+- **C23** – Primary programming language.
 - **Raylib** – Graphics, rendering, and multimedia foundation.
+- **Clay** - UI and Responsive UI designing
 - **Git** – Version control.
 - **Cppcheck** – Static analysis and code quality checks.
 
-## 🚀 Getting Started
+## 📥 Installation
 
-Da-Pau is currently distributed as a source-code project. Precompiled binaries and an installer are not yet available.
+Download the latest packaged builds from the [Releases page](https://github.com/t0-ot/da-pau-experience/releases).
 
-To try the application, clone the repository, make sure the required build dependencies are available, and compile the project using its build configuration.
+Pick the package that matches your system:
+
+| Platform | Package     | Description              |
+|----------|-------------|--------------------------|
+| Linux    | `.AppImage` | Self-contained application |
+| Linux    | `.tar.gz`   | Portable archive         |
+| Windows  | `Setup.exe` | Guided installer         |
+| Windows  | `.zip`      | Portable archive         |
+
+For portable packages, extract the archive and keep the executable and `assets/` folder together.
+
+For the Linux AppImage, make it executable if needed:
+
+    chmod +x Da-Pau-Launching-Experience.AppImage
+    ./Da-Pau-Launching-Experience.AppImage
+
+---
+
+## 🚀 Getting Started - Compiling
+
+To complile Da Pau Launching Experience, clone the repository, make sure the required build dependencies are available, and compile the project using its build configuration.
 
 ### Prerequisites
-* **Git**, **GCC**, and **Make** (e.g., `build-essential` on Debian/Ubuntu, or **MinGW-w64** / **MSYS2** on Windows)
+* A **C23-compatible compiler**, **Git**, **GCC**, and **Make** (e.g., `build-essential` on Debian/Ubuntu, or **MinGW-w64** / **MSYS2** on Windows)
 * **Linux users only:** X11 and OpenGL development headers (e.g., `libgl1-mesa-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev`) required to compile Raylib
 
 ### 1. Clone the Repository
@@ -89,10 +119,10 @@ cd da-pau-experience
 
 Da-Pau is an ongoing project, and there are still plenty of improvements planned.
 
-- [ ] Complete application installer and distribution.
-- [ ] Integrate sound effects and audio functionality.
-- [ ] Expand the use of spritesheets and visual assets.
-- [ ] Further develop the shared animation system.
+- [x] Complete application installer and distribution.
+- [x] Integrate sound effects and audio functionality.
+- [x] Expand the use of spritesheets and visual assets.
+- [ ] Further develop the shared animation and sound system.
 - [ ] Add more games to the launcher.
 - [ ] Continue improving and refining the shared engine architecture.
 

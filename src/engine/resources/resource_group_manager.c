@@ -4,24 +4,27 @@
 #include <stdint.h>
 #include <stdlib.h>
 
+/** @brief Cleanup callback and manager context registered with the group manager. */
 typedef struct {
-    ResourceGroupCleanupCallback callback;
-    void *context;
+    ResourceGroupCleanupCallback callback; /**< Resource-manager notification function. */
+    void *context; /**< Opaque resource-manager pointer passed to callback. */
 } ResourceGroupCleanupEntry;
 
+/** @brief State and generation data for one resource-group slot. */
 typedef struct {
-    uint32_t generation;
-    bool active;
+    uint32_t generation; /**< Generation used to validate group handles. */
+    bool active; /**< Whether this slot represents a live group. */
 } ResourceGroupSlot;
 
+/** @brief Live group slots and resource-manager cleanup registrations. */
 struct ResourceGroupManager {
-    ResourceGroupSlot *groups;
-    size_t group_count;
-    size_t group_capacity;
+    ResourceGroupSlot *groups; /**< Dynamically allocated group slots. */
+    size_t group_count; /**< Number of slots currently in use. */
+    size_t group_capacity; /**< Allocated number of group slots. */
 
-    ResourceGroupCleanupEntry *callbacks;
-    size_t callback_count;
-    size_t callback_capacity;
+    ResourceGroupCleanupEntry *callbacks; /**< Registered resource cleanup callbacks. */
+    size_t callback_count; /**< Number of registered callbacks. */
+    size_t callback_capacity; /**< Allocated number of callback entries. */
 };
 
 /* -------------------------------------------------- */

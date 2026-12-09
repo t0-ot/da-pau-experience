@@ -15,12 +15,8 @@
 /**
  * @brief Draws the Snake game scene.
  *
- * @param snake Current snake entity.
- * @param fruit Current fruit positions.
- * @param score Current score.
- * @param high_score Highest score achieved.
- * @param play_width Width of the playable area.
- * @param play_height Height of the playable area.
+ * @param snake_data Snake runtime state to render.
+ * @param engine Engine context providing shared rendering resources.
  */
 void snake_render_game(snake_runtime *snake_data, const EngineContext *engine);
 

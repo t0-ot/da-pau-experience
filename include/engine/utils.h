@@ -8,6 +8,7 @@
 #ifndef UTILS_H
 #define UTILS_H
 
+#include <stdbool.h>
 #include "engine/core/game_types.h"
 
 /**
@@ -33,9 +34,9 @@ float ease(float time, float startValue, float change, float duration);
  * and the pointer is set to NULL.
  *
  * @param data Pointer to the Point_list to resize.
- * @return 1 when the operation completes successfully.
+ * @return true when the operation completes successfully.
  */
-int objectPointResize(Point_list *data);
+bool objectPointResize(Point_list *data);
 
 /**
  * @brief Calculates the Manhattan distance between two points.
@@ -63,18 +64,5 @@ int calc_point_dist(const Point *current_coord, const Point *target_coord);
  * @return The matching index in the first list plus one, or 0 if no match is found.
  */
 int collisionCheckOne(const Point_list *objView1, const Point_list *objView2, int countFrom, int checkIndexObj2);
-
-/**
- * @brief Checks for overlapping points between two lists.
- *
- * Compares the points in both lists, beginning the search in the first
- * list at the specified index.
- *
- * @param objView1 First point list.
- * @param objView2 Second point list.
- * @param countFrom Index at which the search in the first list begins.
- * @return The matching index in the first list plus one, or 0 if no match is found.
- */
-int collision_check_both(const Point_list *objView1, const Point_list *objView2, int countFrom);
 
 #endif // UTILS_H

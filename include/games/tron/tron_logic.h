@@ -6,6 +6,7 @@
 #ifndef TRON_LOGIC_H
 #define TRON_LOGIC_H
 
+#include <stdbool.h>
 #include "engine/entity.h"
 
 typedef struct tron_runtime tron_runtime;
@@ -28,7 +29,9 @@ void enemy_lightcycle_ai(
     Segmented_entity *player,
     int distraction_modifier,
     int play_width,
-    int play_height
+    int play_height,
+    bool *enemy_just_died,
+    bool is_exploding[]
 );
 
 /**
@@ -39,13 +42,7 @@ void enemy_lightcycle_ai(
  * @param play_width Width of the playable area in grid cells.
  * @param play_height Height of the playable area in grid cells.
  */
-void update_tron_player(
-    tron_runtime *runtime,
-    int dx,
-    int dy,
-    int play_width,
-    int play_height
-);
+void update_tron_player(tron_runtime *runtime);
 
 /**
  * @brief Advances the game to the next level.
@@ -67,5 +64,7 @@ bool all_enemies_dead(const tron_runtime *runtime);
  * @return Name of the level, or "UNKNOWN" if the level is invalid.
  */
 const char *get_level_name(int level);
+
+void handle_player_death(tron_runtime *runtime, int play_width);
 
 #endif // TRON_LOGIC_H

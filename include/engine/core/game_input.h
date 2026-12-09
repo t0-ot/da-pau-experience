@@ -18,15 +18,26 @@
  * modules do not need to directly access Raylib's keyboard API.
  */
 typedef struct {
-    bool up;      /**< Whether the up direction is being held. */
-    bool down;    /**< Whether the down direction is being held. */
-    bool left;    /**< Whether the left direction is being held. */
-    bool right;   /**< Whether the right direction is being held. */
+    bool up_held;      /**< Whether the up direction is being held. */
+    bool down_held;    /**< Whether the down direction is being held. */
+    bool left_held;    /**< Whether the left direction is being held. */
+    bool right_held;   /**< Whether the right direction is being held. */
+
+    bool up_pressed;    /**< Whether up was newly pressed this frame. */
+    bool down_pressed;  /**< Whether down was newly pressed this frame. */
+    bool left_pressed;  /**< Whether left was newly pressed this frame. */
+    bool right_pressed; /**< Whether right was newly pressed this frame. */
 
     bool confirm; /**< Whether the confirm key was pressed. */
     bool back;    /**< Whether the back key was pressed. */
     bool quit;    /**< Whether the quit key was pressed. */
     bool action;  /**< Whether the action key was pressed. */
+
+    float mouse_x;
+    float mouse_y;
+
+    bool mouse_left_down;
+    bool mouse_left_pressed;
 } GameInput;
 
 #endif // GAME_INPUT_H

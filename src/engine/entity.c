@@ -10,19 +10,19 @@ void grow_entity(Segmented_entity *entity) {
     if (entity == NULL)
         return;
 
-    if (entity->segments.points == NULL || entity->capacity <= 0)
+    if (entity->segments.points == NULL || entity->capacity == 0)
         return;
 
-    if (entity->segments.amt < 0 || entity->segments.amt >= entity->capacity)
+    if (entity->segments.amt >= entity->capacity)
         return;
 
     entity->segments.amt++;
 }
 
-int move_entity_segments(Segmented_entity *entity, const Point *last_dir, int play_width, int play_height) {
+int move_entity_segments(Segmented_entity *entity, const Point last_dir, int play_width, int play_height) {
     // 1. Read the current nose (before moving)
-    int next_x = entity->segments.points[entity->head].posX + last_dir->posX;
-    int next_y = entity->segments.points[entity->head].posY + last_dir->posY;
+    int next_x = entity->segments.points[entity->head].posX + last_dir.posX;
+    int next_y = entity->segments.points[entity->head].posY + last_dir.posY;
 
     if (next_x >= 0 && next_x < play_width &&
         next_y >= 0 && next_y < play_height) {
@@ -49,8 +49,8 @@ static int segmented_self_collision_check(const Segmented_entity *entity) {
     return 0;
 }
 
-int check_seg_entity_life(const Segmented_entity *entity, const Point *last_dir, int play_width, int play_height) {
-    if (last_dir->posX == 0 && last_dir->posY == 0)
+int check_seg_entity_life(const Segmented_entity *entity, const Point last_dir, int play_width, int play_height) {
+    if (last_dir.posX == 0 && last_dir.posY == 0)
         return 1;
 
     if (entity->segments.points[entity->head].posX < 0 ||
@@ -66,7 +66,7 @@ int check_seg_entity_life(const Segmented_entity *entity, const Point *last_dir,
 }
 
 void reset_entity(Segmented_entity *entity, int seg_len, int x, int y) {
-    if (entity == NULL || seg_len < 0 || seg_len > entity->capacity || entity->segments.points == NULL)
+    if (entity == NULL || seg_len <= 0 || seg_len > entity->capacity || entity->segments.points == NULL)
         return;
 
     entity->segments.amt = seg_len;
@@ -89,4 +89,16 @@ int segmented_collision_with_pointlist(const Segmented_entity *entity, const Poi
             return i+1;
     }
     return 0;
+}
+
+bool segmented_collision_with_segmented_entity(const Segmented_entity *entity1, const Segmented_entity *entity2) {
+    for (int i = 0; i < entity1->segments.amt; i++) {
+        int index1 = (entity1->tail + i) % entity1->capacity;
+        for (int j = 0; j < entity2->segments.amt; j++) {
+            int index2 = (entity2->tail + j) % entity2->capacity;
+            if (entity1->segments.points[index1].posX == entity2->segments.points[index2].posX && entity1->segments.points[index1].posY == entity2->segments.points[index2].posY)
+                return true;
+        }
+    }
+    return false;
 }

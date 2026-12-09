@@ -10,17 +10,43 @@
 #define GAME_MODULE_H
 
 #include <stddef.h>
+#include <stdint.h>
 #include "game_input.h"
 typedef struct EngineContext EngineContext;
 
 /**
+ * @brief Result of a game module initialization callback.
+ */
+typedef enum ModuleInitResult : uint8_t {
+    MODULE_INIT_SUCCESS, /**< Module initialized successfully. */
+    MODULE_INIT_ERROR_STATE_DATA, /**< Module state or required context is invalid. */
+    MODULE_INIT_ERROR_ALLOCATION, /**< Module-owned memory allocation failed. */
+    MODULE_INIT_ERROR_INITIALIZATION /**< Other module initialization failure. */
+} ModuleInitResult;
+
+/**
  * @brief Describes the result of a game module's update operation.
  */
-typedef enum ModuleAction : int {
-    MODULE_CONTINUE, /**< Continue running the current module. */
-    MODULE_QUIT,     /**< Request termination of the application. */
-    MODULE_FINISHED  /**< Indicate that the current module has finished. */
-} ModuleAction;
+typedef enum ModuleActionResult : uint8_t {
+    MODULE_ACTION_CONTINUE, /**< Continue running the current module. */
+    MODULE_ACTION_QUIT,     /**< Request termination of the application. */
+    MODULE_ACTION_FINISHED, /**< Indicate that the current module has finished. */
+    MODULE_ACTION_ERROR_ALLOCATION, /**< An update-time allocation failed. */
+    MODULE_ACTION_ERROR /**< An update-time operation failed. */
+} ModuleActionResult;
+
+/**
+ * @brief Writes a module initialization failure to standard error.
+ * @param result Initialization result to describe.
+ * @param error_message Additional context, or NULL for no context.
+ */
+void module_print_init_error(ModuleInitResult result, const char *error_message);
+
+/**
+ * @brief Writes a module update failure to standard error.
+ * @param result Action result to describe.
+ */
+void module_print_action_error(ModuleActionResult result);
 
 /**
  * @brief Defines the lifecycle operations and state requirements of a game module.
@@ -36,7 +62,7 @@ typedef struct GameModule {
      * @brief Initializes the module's runtime state.
      * @param state Pointer to the allocated runtime state.
      */
-    void (*init)(void *state, EngineContext *engine);
+    ModuleInitResult (*init)(void *state, EngineContext *engine);
 
     /**
      * @brief Updates the module's game logic.
@@ -46,7 +72,7 @@ typedef struct GameModule {
      * @return The action indicating whether the module should continue,
      * finish, or quit the application.
      */
-    ModuleAction (*update)(
+    ModuleActionResult (*update)(
         void *state,
         const GameInput *input,
         float delta_time,

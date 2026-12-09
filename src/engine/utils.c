@@ -1,4 +1,4 @@
-#include <stdio.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include "engine/utils.h"
 
@@ -14,20 +14,26 @@ float ease(float time, float startValue, float change, float duration) {
      return -change / 2 * (time * (time - 2) - 1) + startValue;
 }
 
-int objectPointResize(Point_list *data) {
-    if (data->amt <= 0) {
+bool objectPointResize(Point_list *data) {
+    if (data == NULL)
+        return false;
+
+    if (data->amt == 0) {
         free(data->points);
         data->points = NULL;
-        return 1;
+        return true;
     }
 
+    if ((uint64_t)data->amt * sizeof(Point) > SIZE_MAX)
+        return false;
+
+
     Point *temp = realloc(data->points, data->amt * sizeof(Point));
-    if (temp == NULL) {
-        fprintf(stderr, "Fatal Error: Out of memory during resize!\n");
-        exit(EXIT_FAILURE);
-    }
+    if (temp == NULL)
+        return false;
+
     data->points = temp;
-    return 1;
+    return true;
 }
 
 int calc_point_dist(const Point *current_coord, const Point *target_coord) {
@@ -43,16 +49,6 @@ int collisionCheckOne(const Point_list *objView1, const Point_list *objView2, in
             continue;
         if (objView1->points[i].posX == objView2->points[checkIndexObj2].posX && objView1->points[i].posY == objView2->points[checkIndexObj2].posY)
             return i+1;
-    }
-    return 0;
-}
-
-int collision_check_both(const Point_list *objView1, const Point_list *objView2, int countFrom) {
-    for (int i = countFrom; i < objView1->amt; i++) {
-        for (int j = 0; j < objView2->amt; j++) {
-            if (objView1->points[i].posX == objView2->points[j].posX && objView1->points[i].posY == objView2->points[j].posY)
-                return i+1;
-        }
     }
     return 0;
 }

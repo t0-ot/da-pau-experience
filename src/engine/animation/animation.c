@@ -18,19 +18,30 @@ AnimationResult animation_clip_init(
     // INPUT VALIDITY CHECK
     if (clip == NULL)
         return ANIM_INVALID_ARGUMENTS;
+
     if (start_x < 0 || start_y < 0)
         return ANIM_INVALID_ARGUMENTS;
-    if (frame_width <= 0 || frame_height <= 0)
+
+    if (frame_width <= 0 || frame_height <= 0 ||
+        frame_width > UINT16_MAX || frame_height > UINT16_MAX)
         return ANIM_INVALID_ARGUMENTS;
-    if (playback_mode != ANIMATION_PLAY_ONCE && playback_mode != ANIMATION_LOOP)
+
+    if (frame_count <= 0 || frame_count > UINT16_MAX)
         return ANIM_INVALID_ARGUMENTS;
-    if (frame_count <= 0)
+
+    if (sprite_columns <= 0 || sprite_columns > UINT16_MAX ||
+        sprite_rows <= 0 || sprite_rows > UINT16_MAX)
         return ANIM_INVALID_ARGUMENTS;
-    if (sprite_columns <= 0 || sprite_rows <= 0)
+
+    if (playback_mode != ANIMATION_PLAY_ONCE &&
+        playback_mode != ANIMATION_LOOP)
         return ANIM_INVALID_ARGUMENTS;
-    if (frame_duration <= 0.0f)
+
+    if (!isfinite(frame_duration) || frame_duration <= 0.0f)
         return ANIM_INVALID_ARGUMENTS;
-    if ((size_t)frame_count > (size_t)sprite_columns * (size_t)sprite_rows)
+
+    if ((size_t)frame_count >
+        (size_t)sprite_columns * (size_t)sprite_rows)
         return ANIM_INVALID_ARGUMENTS;
 
     *clip = (animation_clip){
@@ -66,23 +77,27 @@ AnimationResult animation_player_get_source(const animation_player *player, Rect
     if (player == NULL || player->clip == NULL || source_coordinates == NULL)
         return ANIM_INVALID_ARGUMENTS;
 
-    if (player->clip->frame_count <= 0 ||
-        player->clip->sprite_columns <= 0 ||
-        player->clip->sprite_rows <= 0 ||
-        player->clip->frame_width <= 0 ||
-        player->clip->frame_height <= 0)
+    if (player->clip->frame_count == 0 ||
+        player->clip->sprite_columns == 0 ||
+        player->clip->sprite_rows == 0 ||
+        player->clip->frame_width == 0 ||
+        player->clip->frame_height == 0)
         return ANIM_INVALID_CLIP;
 
-    if (player->current_frame < 0 ||
-        player->current_frame >= player->clip->frame_count)
+    if (player->current_frame >= player->clip->frame_count)
         return ANIM_INVALID_ARGUMENTS;
 
 
-    int column = player->current_frame % player->clip->sprite_columns;
-    int row = player->current_frame / player->clip->sprite_columns;
+    uint16_t start_column = player->clip->start_x / player->clip->frame_width;
+    uint16_t start_row = player->clip->start_y / player->clip->frame_height;
 
-    int source_x = player->clip->start_x + column * player->clip->frame_width;
-    int source_y = player->clip->start_y + row * player->clip->frame_height;
+    uint16_t frame_index = start_column + player->current_frame;
+
+    uint16_t column = frame_index % player->clip->sprite_columns;
+    uint16_t row = start_row + frame_index / player->clip->sprite_columns;
+
+    float source_x = (float)column * player->clip->frame_width;
+    float source_y = (float)row * player->clip->frame_height;
 
     *source_coordinates = (Rectangle){
         .x = source_x,
@@ -122,7 +137,7 @@ AnimationResult animation_player_update(animation_player *player, const float de
     if (!player->is_playing || player->is_finished)
         return ANIM_SUCCESSFUL_UPDATE;
 
-    if (player->clip->frame_count <= 0 ||
+    if (player->clip->frame_count == 0 ||
         player->clip->frame_duration <= 0.0f)
         return ANIM_INVALID_ARGUMENTS;
 

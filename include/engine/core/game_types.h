@@ -16,8 +16,8 @@
  * @brief Represents a two-dimensional position on the game grid.
  */
 typedef struct {
-    int posX; /**< Horizontal coordinate. */
-    int posY; /**< Vertical coordinate. */
+    int posX; /**< Horizontal coordinate in grid or pixel space. */
+    int posY; /**< Vertical coordinate in grid or pixel space. */
 } Point;
 
 /**
@@ -25,7 +25,7 @@ typedef struct {
  */
 typedef struct {
     Point *points; /**< Array containing the stored points. */
-    int16_t amt;   /**< Number of points currently stored. */
+    uint16_t amt;   /**< Number of points currently stored. */
 } Point_list;
 
 #endif // GAME_TYPES_H
