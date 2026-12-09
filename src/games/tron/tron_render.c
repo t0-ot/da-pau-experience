@@ -331,7 +331,7 @@ void tron_render_game(const EngineContext *engine, tron_runtime *runtime) {
     }
 
     DrawText(
-        "WASD / ARROWS: MOVE     E: TURBO     ESC: MENU",
+        "WASD / ARROWS: MOVE     E: TURBO     ESC: QUIT      Q: MENU",
         30, GetScreenHeight() - 52, 18, GRAY
     );
     if (runtime->game_over || runtime->is_playing_win_sfx) {
