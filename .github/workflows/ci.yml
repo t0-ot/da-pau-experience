@@ -384,7 +384,7 @@ jobs:
           key: raylib-linux-${{ hashFiles('external/raylib/src/raylib.h') }}
 
       - name: Scan src/ and include/ with Cppcheck
-        run: cppcheck --enable=all --std=c23 --check-level=exhaustive --inline-suppr --suppress=missingIncludeSystem --suppress=constParameterCallback --suppress=toomanyconfigs --suppress=checkersReport --suppress=*:*external/raylib/* --error-exitcode=1 -I include -I external/raylib/src src/
+        run: cppcheck --enable=all --std=c23 --check-level=exhaustive --inline-suppr --suppress=missingIncludeSystem --suppress=constParameterCallback --suppress=toomanyconfigs --suppress=checkersReport --suppress=*:*external/raylib/* --suppress=*:*external/clay/* --error-exitcode=1 -I include -I external/raylib/src -I external/clay src/
 
       - name: Generate compile_commands.json & Run Clang-Tidy
         run: |
