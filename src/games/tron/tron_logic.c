@@ -543,7 +543,7 @@ void handle_player_death(tron_runtime *runtime, int play_width) {
         reset_entity(&runtime->view_enemies.enemy[i], 1, enemy_start_x[i], enemy_start_y[i]);
         animation_player_reset(&runtime->enemy_explosion_player[i]);
     }
-    runtime->view_enemies.enemy_amt = 1;
+    runtime->view_enemies.enemy_amt = ((runtime->level - 1) % 3) + 1;
 }
 
 void update_tron_player(tron_runtime *runtime) {
