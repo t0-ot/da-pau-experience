@@ -115,6 +115,7 @@ void animation_player_play(animation_player *player) {
     player->is_playing = true;
 }
 
+// cppcheck-suppress unusedFunction
 void animation_player_pause(animation_player *player) {
     if (player == NULL)
         return;
