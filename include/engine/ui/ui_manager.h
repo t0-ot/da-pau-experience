@@ -47,8 +47,22 @@ typedef struct {
 } UITextureRegionStyle;
 
 typedef struct {
+    // Dimensions
     float width;
     float height;
+
+    // Background colors
+    Color color;
+    Color hover_color;
+    Color pressed_color;
+
+    // Text
+    Color text_color;
+    unsigned short font_size;
+
+    // Appearance
+    float corner_radius;
+    bool focused;
 } UIButtonStyle;
 
 typedef struct {
@@ -113,5 +127,7 @@ void ui_manager_texture_region(
     TextureHandle texture,
     UITextureRegionStyle style
 );
+
+UIButtonStyle ui_manager_default_button_style(void);
 
 #endif // UI_MANAGER_H

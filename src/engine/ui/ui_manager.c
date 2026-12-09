@@ -14,11 +14,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define UI_BUTTON_COLOR         (Color){ 55, 55, 75, 255 }
-#define UI_BUTTON_HOVER_COLOR   (Color){ 85, 85, 115, 255 }
-#define UI_BUTTON_PRESSED_COLOR (Color){ 110, 110, 150, 255 }
-#define UI_BUTTON_TEXT_COLOR    RAYWHITE
-
 typedef struct UIImageData {
     TextureHandle texture;
     Rectangle source;
@@ -362,11 +357,14 @@ void ui_manager_draw(UIManager *ui) {
                 Clay_BoundingBox bounds = command->boundingBox;
                 Clay_RectangleRenderData *data = &command->renderData.rectangle;
 
-                DrawRectangle(
-                    (int)bounds.x,
-                    (int)bounds.y,
-                    (int)bounds.width,
-                    (int)bounds.height,
+                DrawRectangleRounded(
+                    (Rectangle){bounds.x,
+                        bounds.y,
+                        bounds.width,
+                        bounds.height
+                    },
+                    data->cornerRadius.topLeft,
+                    8,
                     ui_to_raylib_color(data->backgroundColor)
                 );
 
@@ -713,6 +711,22 @@ static UIButtonState *ui_get_button_state(
     return state;
 }
 
+UIButtonStyle ui_manager_default_button_style(void) {
+    return (UIButtonStyle){
+        .width = 0,
+        .height = 56,
+
+        .color = { 55, 55, 75, 255 },
+        .hover_color = { 85, 85, 115, 255 },
+        .pressed_color = { 110, 110, 150, 255 },
+
+        .text_color = RAYWHITE,
+        .font_size = 24,
+
+        .corner_radius = 0.2
+    };
+}
+
 UIButtonResult ui_manager_button(UIManager *ui, const char *id, const char *label, UIButtonStyle style) {
     if (!ui || !id || !label) {
         return (UIButtonResult){0};
@@ -745,12 +759,12 @@ UIButtonResult ui_manager_button(UIManager *ui, const char *id, const char *labe
     bool pressed = hovered && ui->input.mouse_left_down;
     bool activated = hovered && ui->input.mouse_left_pressed;
 
-    Color background = UI_BUTTON_COLOR;
+    Color background = style.color;
 
     if (pressed) {
-        background = UI_BUTTON_PRESSED_COLOR;
-    } else if (hovered) {
-        background = UI_BUTTON_HOVER_COLOR;
+        background = style.pressed_color;
+    } else if (hovered || style.focused) {
+        background = style.hover_color;
     }
 
     Clay__OpenElement();
@@ -780,16 +794,16 @@ UIButtonResult ui_manager_button(UIManager *ui, const char *id, const char *labe
         },
 
         .cornerRadius = {
-            .topLeft = 6,
-            .topRight = 6,
-            .bottomLeft = 6,
-            .bottomRight = 6
+            .topLeft = style.corner_radius,
+            .topRight = style.corner_radius,
+            .bottomLeft = style.corner_radius,
+            .bottomRight = style.corner_radius
         }
     });
 
     ui_manager_text(ui, label, (UITextStyle) {
-        .font_size = 24,
-        .color = UI_BUTTON_TEXT_COLOR,
+        .font_size = style.font_size,
+        .color = style.text_color,
         .alignment = UI_TEXT_ALIGN_CENTER
     });
 

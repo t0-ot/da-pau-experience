@@ -31,22 +31,6 @@ typedef struct {
 } MenuConfig;
 
 /**
- * @brief Runtime state owned by the main menu module.
- */
-typedef struct {
-    int highlighted_choice; /**< Index of the currently highlighted option. */
-
-    float input_cooldown; /**< Remaining delay before another navigation input. */
-    float animation_time; /**< Elapsed time of the exit animation. */
-    float animation_duration; /**< Total duration of the exit animation. */
-
-    menu_choice_type selected_choice; /**< Choice confirmed by the player. */
-    bool is_animating_out; /**< Whether the menu is transitioning out. */
-    menu_choice_type pending_choice;
-    ResourceGroupHandle assets; /**< Group owning this session's textures. */
-} menu_runtime;
-
-/**
  * @brief Static menu option definitions.
  */
 static const MenuConfig MENU_REGISTRY[] = {
@@ -61,6 +45,24 @@ static const MenuConfig MENU_REGISTRY[] = {
  * @brief Number of available options in the menu registry.
  */
 #define TOTAL_MENU_ITEMS (sizeof(MENU_REGISTRY) / sizeof(MENU_REGISTRY[0]))
+
+
+/**
+ * @brief Runtime state owned by the main menu module.
+ */
+typedef struct {
+    int highlighted_choice; /**< Index of the currently highlighted option. */
+
+    float input_cooldown; /**< Remaining delay before another navigation input. */
+    float animation_time; /**< Elapsed time of the exit animation. */
+    float animation_duration; /**< Total duration of the exit animation. */
+
+    menu_choice_type selected_choice; /**< Choice confirmed by the player. */
+    bool is_animating_out; /**< Whether the menu is transitioning out. */
+    menu_choice_type pending_choice;
+    ResourceGroupHandle assets; /**< Group owning this session's textures. */
+    UIButtonResult button_results[TOTAL_MENU_ITEMS];
+} menu_runtime;
 
 static void menu_select_choice(
     menu_runtime *runtime,
@@ -97,6 +99,10 @@ static ModuleInitResult menu_init(void *state, EngineContext *engine) {
     runtime->is_animating_out = false;
     runtime->assets = resource_group_manager_create_group(engine->groups);
 
+    for (size_t i = 0; i < TOTAL_MENU_ITEMS; i++) {
+        runtime->button_results[i] = (UIButtonResult){0};
+    }
+
     return MODULE_INIT_SUCCESS;
 }
 
@@ -127,6 +133,20 @@ static ModuleActionResult menu_update(
             return MODULE_ACTION_FINISHED;
 
         return MODULE_ACTION_CONTINUE;
+    }
+
+    // Process mouse interactions from the previous frame.
+    for (size_t i = 0; i < TOTAL_MENU_ITEMS; i++) {
+        UIButtonResult result = runtime->button_results[i];
+
+        if (result.hovered) {
+            runtime->highlighted_choice = (int)i;
+        }
+
+        if (result.clicked) {
+            menu_select_choice(runtime, MENU_REGISTRY[i].choice);
+            return MODULE_ACTION_CONTINUE;
+        }
     }
 
     if (runtime->input_cooldown > 0.0f)
@@ -169,7 +189,7 @@ static ModuleActionResult menu_update(
  * @param engine Shared engine services (unused by menu drawing).
  */
 static void menu_draw(void *state, EngineContext *engine) {
-    const menu_runtime *runtime = state;
+    menu_runtime *runtime = state;
 
     if (runtime == NULL)
         return;
@@ -207,6 +227,7 @@ static void menu_draw(void *state, EngineContext *engine) {
         .gap = 8
     });
 
+
     ui_manager_text(engine->ui, title, (UITextStyle){
         .font_size = 48,
         .color = pink,
@@ -230,34 +251,30 @@ static void menu_draw(void *state, EngineContext *engine) {
     /* Hide the options while the menu transitions out. */
     if (!runtime->is_animating_out) {
 
+        UIButtonStyle style = ui_manager_default_button_style();
+        style.width = 350;
+        style.height = 60;
+
         ui_manager_begin_container(engine->ui, "OptionGroup", (UIContainerStyle){
             .direction = UI_LAYOUT_VERTICAL,
             .align_x = UI_ALIGN_CENTER,
             .align_y = UI_ALIGN_CENTER,
             .gap = 12,
+            .has_background = true,
+            .background_color = (Color){30, 30, 30, 255},
+            .height = 400,
             .width = 400
         });
 
         for (size_t i = 0; i < TOTAL_MENU_ITEMS; i++) {
-            UIButtonResult result = ui_manager_button(
+            style.focused = ((int)i == runtime->highlighted_choice);
+
+            runtime->button_results[i] = ui_manager_button(
                 engine->ui,
                 MENU_REGISTRY[i].text,
                 MENU_REGISTRY[i].text,
-                (UIButtonStyle) {
-                    .width = 350,
-                    .height = 60
-                }
+                style
             );
-            if (result.hover_started) {
-                TraceLog(LOG_INFO, "%s BUTTON HOVERED!", MENU_REGISTRY[i].text);
-            }
-
-            if (result.hover_ended)
-                TraceLog(LOG_INFO, "%s BUTTON HOVER ENDED!", MENU_REGISTRY[i].text);
-
-            if (result.clicked) {
-                TraceLog(LOG_INFO, "%s BUTTON CLICKED!", MENU_REGISTRY[i].text);
-            }
         }
 
         ui_manager_end_container(engine->ui);
