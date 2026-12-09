@@ -25,5 +25,12 @@ GameInput input_poll(void) {
     input.quit    = IsKeyPressed(KEY_ESCAPE);
     input.action = IsKeyPressed(KEY_E) || IsKeyPressed(KEY_X);
 
+    Vector2 mouse_position = GetMousePosition();
+    input.mouse_x = mouse_position.x;
+    input.mouse_y = mouse_position.y;
+
+    input.mouse_left_down = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+    input.mouse_left_pressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+
     return input;
 }

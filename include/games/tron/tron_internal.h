@@ -23,6 +23,8 @@
 #define TRON_HEIGHT 30
 
 #define MAX_INPUT_BUFFER 3
+#define TRON_MAX_ENEMIES 3
+#define NUMBER_OF_LIVES 3
 
 /**
  * @brief Holds references to the Tron enemies.
@@ -30,7 +32,7 @@
 typedef struct Enemy_list {
     Segmented_entity *enemy; /**< Array of enemy entities. */
     uint8_t enemy_amt;           /**< Number of enemies in the array. */
-    bool isExploding[3];
+    bool isExploding[TRON_MAX_ENEMIES];
 } Enemy_list;
 
 
@@ -48,7 +50,17 @@ typedef struct {
     TextureHandle explosion_texture;
     TextureHandle player_texture; /**< Player lightcycle texture. */
     TextureHandle enemy_texture; /**< Enemy lightcycle texture. */
+
+    TextureHandle life_indicator;
 } tron_resources;
+
+typedef struct {
+    float y;
+    float velocity_y;
+    bool is_falling;
+    bool is_removed;
+    bool fall_started;
+} life_indicator_motion;
 
 /**
  * @brief Stores the runtime state of a Tron game session.
@@ -56,7 +68,7 @@ typedef struct {
 
 typedef struct tron_runtime {
     Segmented_entity player; /**< Player's lightcycle and trail. */
-    Segmented_entity enemy[3]; /**< Enemy lightcycles and their trails. */
+    Segmented_entity enemy[TRON_MAX_ENEMIES]; /**< Enemy lightcycles and their trails. */
     tron_resources resources; /**< Resource group and textures for this session. */
     TronAudio audio; /**< Procedural lightcycle engine audio. */
     Enemy_list view_enemies; /**< Enemy collection used by game logic. */
@@ -80,8 +92,9 @@ typedef struct tron_runtime {
     float intro_timer; /**< Remaining duration of the level introduction. */
     float intro_cue_elapsed; /**< Elapsed time used to schedule startup sound hits. */
     uint8_t intro_cue_hit_count; /**< Number of startup sound hits already played. */
-    animation_player enemy_explosion_player[3];
+    animation_player enemy_explosion_player[TRON_MAX_ENEMIES];
     animation_player player_explosion_player;
+    animation_player life_indicators[NUMBER_OF_LIVES];
     bool is_playing_win_sfx;
     bool is_playing_lose_sfx;
     bool game_over;
@@ -90,6 +103,10 @@ typedef struct tron_runtime {
     bool play_explosion;
     bool has_moved;
     bool enemy_has_moved;
+    uint8_t lives_left;
+    float life_indicator_random_timer;
+    bool player_died;
+    life_indicator_motion life_motion[NUMBER_OF_LIVES];
 } tron_runtime;
 
 /** @brief Initial horizontal positions of the three enemies. */

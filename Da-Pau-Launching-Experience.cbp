@@ -116,6 +116,7 @@
 		<Unit filename="include/engine/session.h" />
 		<Unit filename="include/engine/storage/highscore.h" />
 		<Unit filename="include/engine/storage/storage_path.h" />
+		<Unit filename="include/engine/ui/ui_manager.h" />
 		<Unit filename="include/engine/utils.h" />
 		<Unit filename="include/games/frogger/frogger.h" />
 		<Unit filename="include/games/frogger/frogger_internal.h" />
@@ -185,6 +186,10 @@
 		<Unit filename="src/engine/storage/storage_path.c">
 			<Option compilerVar="CC" />
 		</Unit>
+		<Unit filename="src/engine/ui/ui_manager.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="src/engine/ui/ui_manager_internal.h" />
 		<Unit filename="src/engine/utils.c">
 			<Option compilerVar="CC" />
 		</Unit>

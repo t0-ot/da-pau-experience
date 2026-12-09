@@ -120,7 +120,7 @@ void snake_render_game(snake_runtime *snake_data, const EngineContext *engine) {
         DrawRectangleV(current, (Vector2){CELL_SIZE, CELL_SIZE}, color);
     }
 
-    DrawText("WASD / ARROWS: MOVE     ESC: MENU", panel_x, 370, 18, GRAY);
+    DrawText("WASD / ARROWS: MOVE     ESC: QUIT      Q: MENU", panel_x, 370, 18, GRAY);
 
     if (snake_data->game_over || snake_data->has_won) {
         DrawRectangle(offset_x, offset_y, board_width, board_height, Fade(BLACK, 0.72f));

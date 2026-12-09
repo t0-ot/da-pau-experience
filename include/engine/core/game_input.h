@@ -32,6 +32,12 @@ typedef struct {
     bool back;    /**< Whether the back key was pressed. */
     bool quit;    /**< Whether the quit key was pressed. */
     bool action;  /**< Whether the action key was pressed. */
+
+    float mouse_x;
+    float mouse_y;
+
+    bool mouse_left_down;
+    bool mouse_left_pressed;
 } GameInput;
 
 #endif // GAME_INPUT_H

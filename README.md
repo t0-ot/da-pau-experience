@@ -44,14 +44,35 @@ The goal is to create a cohesive gaming experience while keeping the architectur
 
 - **C23** – Primary programming language.
 - **Raylib** – Graphics, rendering, and multimedia foundation.
+- **Clay** - UI and Responsive UI designing
 - **Git** – Version control.
 - **Cppcheck** – Static analysis and code quality checks.
 
-## 🚀 Getting Started
+## 📥 Installation
 
-Da-Pau is currently distributed as a source-code project. Precompiled binaries and an installer are not yet available.
+Download the latest packaged builds from the [Releases page](https://github.com/t0-ot/da-pau-experience/releases).
 
-To try the application, clone the repository, make sure the required build dependencies are available, and compile the project using its build configuration.
+Pick the package that matches your system:
+
+| Platform | Package     | Description              |
+|----------|-------------|--------------------------|
+| Linux    | `.AppImage` | Self-contained application |
+| Linux    | `.tar.gz`   | Portable archive         |
+| Windows  | `Setup.exe` | Guided installer         |
+| Windows  | `.zip`      | Portable archive         |
+
+For portable packages, extract the archive and keep the executable and `assets/` folder together.
+
+For the Linux AppImage, make it executable if needed:
+
+    chmod +x Da-Pau-Launching-Experience.AppImage
+    ./Da-Pau-Launching-Experience.AppImage
+
+---
+
+## 🚀 Getting Started - Compiling
+
+To complile Da Pau Launching Experience, clone the repository, make sure the required build dependencies are available, and compile the project using its build configuration.
 
 ### Prerequisites
 * A **C23-compatible compiler**, **Git**, **GCC**, and **Make** (e.g., `build-essential` on Debian/Ubuntu, or **MinGW-w64** / **MSYS2** on Windows)

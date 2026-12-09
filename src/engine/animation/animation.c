@@ -88,11 +88,16 @@ AnimationResult animation_player_get_source(const animation_player *player, Rect
         return ANIM_INVALID_ARGUMENTS;
 
 
-    uint16_t column = player->current_frame % player->clip->sprite_columns;
-    uint16_t row = player->current_frame / player->clip->sprite_columns;
+    uint16_t start_column = player->clip->start_x / player->clip->frame_width;
+    uint16_t start_row = player->clip->start_y / player->clip->frame_height;
 
-    float source_x = (float)player->clip->start_x + (float)column * player->clip->frame_width;
-    float source_y = (float)player->clip->start_y + (float)row * player->clip->frame_height;
+    uint16_t frame_index = start_column + player->current_frame;
+
+    uint16_t column = frame_index % player->clip->sprite_columns;
+    uint16_t row = start_row + frame_index / player->clip->sprite_columns;
+
+    float source_x = (float)column * player->clip->frame_width;
+    float source_y = (float)row * player->clip->frame_height;
 
     *source_coordinates = (Rectangle){
         .x = source_x,
