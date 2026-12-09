@@ -47,6 +47,19 @@ typedef struct {
 } UITextureRegionStyle;
 
 typedef struct {
+    float width;
+    float height;
+} UIButtonStyle;
+
+typedef struct {
+    bool hovered;
+    bool clicked;
+
+    bool hover_started;
+    bool hover_ended;
+} UIButtonResult;
+
+typedef struct {
     UILayoutDirection direction;
 
     UIAlignment align_x;
@@ -82,10 +95,11 @@ void ui_manager_text(
     UITextStyle style
 );
 
-bool ui_manager_button(
+UIButtonResult ui_manager_button(
     UIManager *ui,
     const char *id,
-    const char *label
+    const char *label,
+    UIButtonStyle style
 );
 
 void ui_manager_texture(

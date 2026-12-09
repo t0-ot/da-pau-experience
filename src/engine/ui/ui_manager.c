@@ -14,12 +14,23 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define UI_BUTTON_COLOR         (Color){ 55, 55, 75, 255 }
+#define UI_BUTTON_HOVER_COLOR   (Color){ 85, 85, 115, 255 }
+#define UI_BUTTON_PRESSED_COLOR (Color){ 110, 110, 150, 255 }
+#define UI_BUTTON_TEXT_COLOR    RAYWHITE
+
 typedef struct UIImageData {
     TextureHandle texture;
     Rectangle source;
 
     struct UIImageData *next;
 } UIImageData;
+
+typedef struct {
+    uint32_t id;
+    bool was_hovered;
+    size_t last_seen_frame;
+} UIButtonState;
 
 struct UIManager {
     AssetManager *assets;
@@ -34,11 +45,19 @@ struct UIManager {
     Font font;
     bool owns_font;
 
+    GameInput input;
+
     UIImageData *image_data;
 
     // Reusable buffer for null-terminated text
     char *text_buffer;
     size_t text_buffer_capacity;
+
+    // Button interaction state
+    UIButtonState *button_states;
+    size_t button_state_count;
+    size_t button_state_capacity;
+    size_t frame_number;
 
     // Generated render commands
     Clay_RenderCommandArray render_commands;
@@ -261,6 +280,7 @@ void ui_manager_destroy(UIManager *ui) {
     }
 
     free(ui->text_buffer);
+    free(ui->button_states);
     free(ui->clay_memory);
     if (ui->owns_font)
         UnloadFont(ui->font);
@@ -271,6 +291,11 @@ void ui_manager_begin_frame(UIManager *ui, const GameInput *input) {
     if (!ui || !input) {
         return;
     }
+
+    // Store a copy of the current frame's input.
+    ui->input = *input;
+
+    ui->frame_number++;
 
     Clay_SetLayoutDimensions((Clay_Dimensions){
         .width = (float)GetScreenWidth(),
@@ -645,4 +670,135 @@ void ui_manager_texture_region(
             .imageData = image_data
         }
     }) {}
+}
+
+static UIButtonState *ui_get_button_state(
+    UIManager *ui,
+    uint32_t id
+) {
+    // Look for an existing button.
+    for (size_t i = 0; i < ui->button_state_count; i++) {
+        if (ui->button_states[i].id == id) {
+            return &ui->button_states[i];
+        }
+    }
+
+    // Grow the array when necessary.
+    if (ui->button_state_count >= ui->button_state_capacity) {
+        size_t new_capacity = ui->button_state_capacity == 0
+            ? 8
+            : ui->button_state_capacity * 2;
+
+        UIButtonState *new_states = realloc(
+            ui->button_states,
+            new_capacity * sizeof(*new_states)
+        );
+
+        if (!new_states) {
+            return NULL;
+        }
+
+        ui->button_states = new_states;
+        ui->button_state_capacity = new_capacity;
+    }
+
+    // Create a new button state.
+    UIButtonState *state =
+        &ui->button_states[ui->button_state_count++];
+
+    *state = (UIButtonState){
+        .id = id
+    };
+
+    return state;
+}
+
+UIButtonResult ui_manager_button(UIManager *ui, const char *id, const char *label, UIButtonStyle style) {
+    if (!ui || !id || !label) {
+        return (UIButtonResult){0};
+    }
+
+    // Create a Clay ID from the runtime string.
+    Clay_String clay_id = {
+        .isStaticallyAllocated = false,
+        .length = (int32_t)strlen(id),
+        .chars = id
+    };
+
+    Clay_ElementId button_id = Clay_GetElementId(clay_id);
+
+    // Check whether this specific button is hovered.
+    bool hovered = Clay_PointerOver(button_id);
+
+    UIButtonState *state = ui_get_button_state(ui, button_id.id);
+
+    bool was_hovered = state && state->last_seen_frame == ui->frame_number - 1 && state->was_hovered;
+
+    bool hover_started = hovered && !was_hovered;
+    bool hover_ended = !hovered && was_hovered;
+
+    if (state) {
+        state->was_hovered = hovered;
+        state->last_seen_frame = ui->frame_number;
+    }
+
+    bool pressed = hovered && ui->input.mouse_left_down;
+    bool activated = hovered && ui->input.mouse_left_pressed;
+
+    Color background = UI_BUTTON_COLOR;
+
+    if (pressed) {
+        background = UI_BUTTON_PRESSED_COLOR;
+    } else if (hovered) {
+        background = UI_BUTTON_HOVER_COLOR;
+    }
+
+    Clay__OpenElement();
+
+    Clay__ConfigureOpenElement((Clay_ElementDeclaration) {
+        .id = button_id,
+
+        .layout = {
+            .sizing = {
+                .width = style.width > 0 ? CLAY_SIZING_FIXED(style.width) : CLAY_SIZING_GROW(0),
+                .height = CLAY_SIZING_FIXED(style.height),
+            },
+
+            .layoutDirection = CLAY_TOP_TO_BOTTOM,
+
+            .childAlignment = {
+                .x = CLAY_ALIGN_X_CENTER,
+                .y = CLAY_ALIGN_Y_CENTER
+            }
+        },
+
+        .backgroundColor = {
+            background.r,
+            background.g,
+            background.b,
+            background.a
+        },
+
+        .cornerRadius = {
+            .topLeft = 6,
+            .topRight = 6,
+            .bottomLeft = 6,
+            .bottomRight = 6
+        }
+    });
+
+    ui_manager_text(ui, label, (UITextStyle) {
+        .font_size = 24,
+        .color = UI_BUTTON_TEXT_COLOR,
+        .alignment = UI_TEXT_ALIGN_CENTER
+    });
+
+    Clay__CloseElement();
+
+    return (UIButtonResult) {
+        .hovered = hovered,
+        .clicked = activated,
+        .hover_started = hover_started,
+        .hover_ended = hover_ended
+    };
 }

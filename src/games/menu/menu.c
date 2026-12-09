@@ -44,8 +44,6 @@ typedef struct {
     bool is_animating_out; /**< Whether the menu is transitioning out. */
     menu_choice_type pending_choice;
     ResourceGroupHandle assets; /**< Group owning this session's textures. */
-
-    TextureHandle fruit_texture; /**< Regular fruit sprite. */
 } menu_runtime;
 
 /**
@@ -98,9 +96,7 @@ static ModuleInitResult menu_init(void *state, EngineContext *engine) {
 
     runtime->is_animating_out = false;
     runtime->assets = resource_group_manager_create_group(engine->groups);
-    TextureLoadResult fruit = asset_manager_load_texture(engine->assets, runtime->assets, "assets/apple.png");
 
-    runtime->fruit_texture = fruit.handle;
     return MODULE_INIT_SUCCESS;
 }
 
@@ -238,38 +234,31 @@ static void menu_draw(void *state, EngineContext *engine) {
             .direction = UI_LAYOUT_VERTICAL,
             .align_x = UI_ALIGN_CENTER,
             .align_y = UI_ALIGN_CENTER,
-            .gap = 27
+            .gap = 12,
+            .width = 400
         });
 
-        const int option_size = 28;
-
         for (size_t i = 0; i < TOTAL_MENU_ITEMS; i++) {
-            const char *option = MENU_REGISTRY[i].text;
-
-            Color option_color =
-                ((int)i == runtime->highlighted_choice) ? GREEN : WHITE;
-
-            ui_manager_text(engine->ui, option, (UITextStyle){
-                .font_size = option_size,
-                .color = option_color,
-                .alignment = UI_TEXT_ALIGN_CENTER
-            });
-        }
-        ui_manager_texture_region(
-            engine->ui,
-            runtime->fruit_texture,
-            (UITextureRegionStyle){
-                .source = {
-                    .x = 0,
-                    .y = 0,
-                    .width = 428,
-                    .height = 428,
-                },
-                .width = 128,
-                .height = 128,
-                .preserve_aspect_ratio = true
+            UIButtonResult result = ui_manager_button(
+                engine->ui,
+                MENU_REGISTRY[i].text,
+                MENU_REGISTRY[i].text,
+                (UIButtonStyle) {
+                    .width = 350,
+                    .height = 60
+                }
+            );
+            if (result.hover_started) {
+                TraceLog(LOG_INFO, "%s BUTTON HOVERED!", MENU_REGISTRY[i].text);
             }
-        );
+
+            if (result.hover_ended)
+                TraceLog(LOG_INFO, "%s BUTTON HOVER ENDED!", MENU_REGISTRY[i].text);
+
+            if (result.clicked) {
+                TraceLog(LOG_INFO, "%s BUTTON CLICKED!", MENU_REGISTRY[i].text);
+            }
+        }
 
         ui_manager_end_container(engine->ui);
 
