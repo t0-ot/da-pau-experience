@@ -11,6 +11,8 @@
 #include "games/menu/menu.h"
 #include "engine/utils.h"
 #include "engine/core/game_input.h"
+#include "engine/core/engine_context.h"
+#include "engine/ui/ui_manager.h"
 
 /** @brief Window-independent title displayed by the menu. */
 #define MODULE_NAME "-+ Da Pau Launching Experience +-"
@@ -38,6 +40,7 @@ typedef struct {
 
     menu_choice_type selected_choice; /**< Choice confirmed by the player. */
     bool is_animating_out; /**< Whether the menu is transitioning out. */
+    menu_choice_type pending_choice;
 } menu_runtime;
 
 /**
@@ -55,6 +58,18 @@ static const MenuConfig MENU_REGISTRY[] = {
  * @brief Number of available options in the menu registry.
  */
 #define TOTAL_MENU_ITEMS (sizeof(MENU_REGISTRY) / sizeof(MENU_REGISTRY[0]))
+
+static void menu_select_choice(
+    menu_runtime *runtime,
+    menu_choice_type choice
+) {
+    if (choice == MENU_CHOICE_NONE)
+        return;
+
+    runtime->selected_choice = choice;
+    runtime->is_animating_out = true;
+    runtime->animation_time = 0.0f;
+}
 
 /**
  * @brief Initializes the menu runtime state.
@@ -179,33 +194,63 @@ static void menu_draw(void *state, EngineContext *engine) {
     Color pink = { 255, 105, 180, 255 };
     Color gold = { 255, 215, 0, 255 };
 
-    DrawText(title, title_x, title_y, title_size, pink);
+    //make da root container
+    ui_manager_begin_root(engine->ui, (UIContainerStyle){
+        .direction = UI_LAYOUT_VERTICAL,
+        .align_x = UI_ALIGN_CENTER,
+        .align_y = UI_ALIGN_CENTER,
+        .gap = 60
+    });
+
+    //start a clay container something like that HHAHAHA
+    ui_manager_begin_container(engine->ui, "TitleGroup", (UIContainerStyle){
+        .direction = UI_LAYOUT_VERTICAL,
+        .align_x = UI_ALIGN_CENTER,
+        .align_y = UI_ALIGN_CENTER,
+        .gap = 8
+    });
+
+    ui_manager_text(engine->ui, title, (UITextStyle){
+        .font_size = 48,
+        .color = pink,
+        .alignment = UI_TEXT_ALIGN_CENTER
+    });
+
+    ui_manager_end_container(engine->ui);
 
     /* Draw a small decorative underline. */
     DrawLine(title_x, title_y + title_size + 8, title_x + title_width, title_y + title_size + 8, gold);
 
     /* Hide the options while the menu transitions out. */
-    if (runtime->is_animating_out)
-        return;
+    if (!runtime->is_animating_out) {
 
-    const int option_size = 28;
-    const int option_spacing = 55;
+        ui_manager_begin_container(engine->ui, "OptionGroup", (UIContainerStyle){
+            .direction = UI_LAYOUT_VERTICAL,
+            .align_x = UI_ALIGN_CENTER,
+            .align_y = UI_ALIGN_CENTER,
+            .gap = 27
+        });
 
-    int first_option_y = screen_height / 2;
+        const int option_size = 28;
 
-    for (size_t i = 0; i < TOTAL_MENU_ITEMS; i++) {
-        const char *option = MENU_REGISTRY[i].text;
+        for (size_t i = 0; i < TOTAL_MENU_ITEMS; i++) {
+            const char *option = MENU_REGISTRY[i].text;
 
-        int option_width = MeasureText(option, option_size);
-        int option_x = (screen_width - option_width) / 2;
-        int option_y = first_option_y + (int)i * option_spacing;
+            Color option_color =
+                ((int)i == runtime->highlighted_choice) ? GREEN : WHITE;
 
-        Color option_color = ((int)i == runtime->highlighted_choice) ? GREEN : WHITE;
+            ui_manager_text(engine->ui, option, (UITextStyle){
+                .font_size = option_size,
+                .color = option_color,
+                .alignment = UI_TEXT_ALIGN_CENTER
+            });
+        }
 
-        DrawText(option, option_x, option_y, option_size, option_color);
+        ui_manager_end_container(engine->ui);
+
+        DrawText("Use UP/DOWN to navigate and ENTER to select", 40, screen_height - 50, 16, GRAY );
     }
-
-    DrawText("Use UP/DOWN to navigate and ENTER to select", 40, screen_height - 50, 16, GRAY );
+    ui_manager_end_container(engine->ui);
 }
 
 /** @brief Returns the menu choice saved before the menu module finished. */

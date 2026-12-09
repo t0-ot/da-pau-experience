@@ -6,6 +6,7 @@
 #ifndef ENGINE_CONTEXT_H
 #define ENGINE_CONTEXT_H
 
+typedef struct UIManager UIManager;
 typedef struct AssetManager AssetManager;
 typedef struct AudioManager AudioManager;
 typedef struct ResourceGroupManager ResourceGroupManager;
@@ -17,6 +18,7 @@ typedef struct ResourceGroupManager ResourceGroupManager;
  * by the application.
  */
 typedef struct EngineContext {
+    UIManager *ui;
     AssetManager *assets; /**< Shared texture asset manager. */
     AudioManager *audio; /**< Shared audio manager. */
     ResourceGroupManager *groups; /**< Shared resource-group manager. */

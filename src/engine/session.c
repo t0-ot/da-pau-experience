@@ -7,6 +7,7 @@
 #include "engine/core/game_module.h"
 #include "engine/renderer/renderer.h"
 #include "audio/audio_manager_internal.h"
+#include "ui/ui_manager_internal.h"
 
 static const char *session_result_to_string(const SessionResult result) {
     switch (result) {
@@ -129,8 +130,21 @@ ModuleActionResult session_run(GameSession *session) {
 
         renderer_begin_frame();
 
-        if (session->current_module->draw != NULL)
-            session->current_module->draw(session->current_state, session->engine);
+        /* The module describes its game and UI. */
+        if (session->current_module->draw != NULL) {
+
+            /* Begin the UI layout for this frame. */
+            ui_manager_begin_frame(session->engine->ui, &input);
+
+            session->current_module->draw(
+                session->current_state,
+                session->engine
+            );
+
+            /* Finalize and render the UI. */
+            ui_manager_end_frame(session->engine->ui);
+            ui_manager_draw(session->engine->ui);
+        }
 
         renderer_end_frame();
     }

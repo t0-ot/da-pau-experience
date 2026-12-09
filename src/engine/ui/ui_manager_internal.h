@@ -1,0 +1,16 @@
+#ifndef UI_MANAGER_INTERNAL_H
+#define UI_MANAGER_INTERNAL_H
+
+#include "engine/ui/ui_manager.h"
+#include "engine/core/game_input.h"
+
+/* UIManager lifecycle */
+UIManager *ui_manager_create(void);
+void ui_manager_destroy(UIManager *ui);
+
+/* UI frame lifecycle: session-only */
+void ui_manager_begin_frame(UIManager *ui, const GameInput *input);
+void ui_manager_end_frame(UIManager *ui);
+void ui_manager_draw(UIManager *ui);
+
+#endif // UI_MANAGER_INTERNAL_H

@@ -1,0 +1,394 @@
+#include "engine/ui/ui_manager.h"
+#include "ui_manager_internal.h"
+
+#include "raylib.h"
+
+#define CLAY_IMPLEMENTATION
+#include "clay.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+struct UIManager {
+    // Clay memory
+    void *clay_memory;
+    size_t clay_memory_size;
+    Clay_Arena clay_arena;
+    Clay_Context *clay_context;
+
+    // Rendering resources
+    Font font;
+    bool owns_font;
+
+    // Reusable buffer for null-terminated text
+    char *text_buffer;
+    size_t text_buffer_capacity;
+
+    // Generated render commands
+    Clay_RenderCommandArray render_commands;
+};
+
+static Clay_LayoutDirection ui_to_clay_direction(
+    UILayoutDirection direction
+) {
+    switch (direction) {
+        case UI_LAYOUT_HORIZONTAL:
+            return CLAY_LEFT_TO_RIGHT;
+
+        case UI_LAYOUT_VERTICAL:
+        default:
+            return CLAY_TOP_TO_BOTTOM;
+    }
+}
+
+static Clay_LayoutAlignmentX ui_to_clay_align_x(UIAlignment alignment) {
+    switch (alignment) {
+        case UI_ALIGN_START:
+            return CLAY_ALIGN_X_LEFT;
+
+        case UI_ALIGN_END:
+            return CLAY_ALIGN_X_RIGHT;
+
+        case UI_ALIGN_CENTER:
+        default:
+            return CLAY_ALIGN_X_CENTER;
+    }
+}
+
+static Clay_LayoutAlignmentY ui_to_clay_align_y(UIAlignment alignment) {
+    switch (alignment) {
+        case UI_ALIGN_START:
+            return CLAY_ALIGN_Y_TOP;
+
+        case UI_ALIGN_END:
+            return CLAY_ALIGN_Y_BOTTOM;
+
+        case UI_ALIGN_CENTER:
+        default:
+            return CLAY_ALIGN_Y_CENTER;
+    }
+}
+
+static Color ui_to_raylib_color(Clay_Color color) {
+    return (Color){
+        .r = (unsigned char)color.r,
+        .g = (unsigned char)color.g,
+        .b = (unsigned char)color.b,
+        .a = (unsigned char)color.a
+    };
+}
+static bool ui_ensure_text_buffer(UIManager *ui, size_t required_size) {
+    if (required_size <= ui->text_buffer_capacity) {
+        return true;
+    }
+
+    char *new_buffer = realloc(ui->text_buffer, required_size);
+
+    if (!new_buffer) {
+        return false;
+    }
+
+    ui->text_buffer = new_buffer;
+    ui->text_buffer_capacity = required_size;
+
+    return true;
+}
+
+static Clay_Dimensions ui_measure_text(
+    Clay_StringSlice text,
+    Clay_TextElementConfig *config,
+    void *user_data
+) {
+    UIManager *ui = user_data;
+
+    size_t required_size = (size_t)text.length + 1;
+
+    if (!ui_ensure_text_buffer(ui, required_size)) {
+        return (Clay_Dimensions){ 0 };
+    }
+
+    if (text.length > 0) {
+        memcpy(ui->text_buffer, text.chars, (size_t)text.length);
+    }
+
+    ui->text_buffer[text.length] = '\0';
+
+    Vector2 measured = MeasureTextEx(
+        ui->font,
+        ui->text_buffer,
+        (float)config->fontSize,
+        (float)config->letterSpacing
+    );
+
+    return (Clay_Dimensions){
+        .width = measured.x,
+        .height = measured.y
+    };
+}
+
+void ui_manager_text(
+    UIManager *ui,
+    const char *text,
+    UITextStyle style
+) {
+    if (!ui || !text || text[0] == '\0') {
+        return;
+    }
+
+    Clay_TextAlignment alignment = CLAY_TEXT_ALIGN_CENTER;
+
+    switch (style.alignment) {
+        case UI_TEXT_ALIGN_LEFT:
+            alignment = CLAY_TEXT_ALIGN_LEFT;
+            break;
+
+        case UI_TEXT_ALIGN_CENTER:
+            alignment = CLAY_TEXT_ALIGN_CENTER;
+            break;
+
+        case UI_TEXT_ALIGN_RIGHT:
+            alignment = CLAY_TEXT_ALIGN_RIGHT;
+            break;
+    }
+
+    Clay_String clay_text = {
+        .isStaticallyAllocated = false,
+        .length = (int32_t)strlen(text),
+        .chars = text
+    };
+
+    CLAY_TEXT(
+        clay_text,
+        CLAY_TEXT_CONFIG({
+            .textColor = {
+                style.color.r,
+                style.color.g,
+                style.color.b,
+                style.color.a
+            },
+            .fontSize = style.font_size,
+            .textAlignment = alignment
+        })
+    );
+}
+
+UIManager *ui_manager_create(void) {
+    UIManager *ui = calloc(1, sizeof(*ui));
+
+    if (!ui) {
+        return NULL;
+    }
+
+    ui->clay_memory_size = Clay_MinMemorySize();
+    ui->clay_memory = malloc(ui->clay_memory_size);
+
+    if (!ui->clay_memory) {
+        free(ui);
+        return NULL;
+    }
+
+    ui->clay_arena = Clay_CreateArenaWithCapacityAndMemory(
+        ui->clay_memory_size,
+        ui->clay_memory
+    );
+
+    Clay_Dimensions screen_dimensions = {
+        .width = (float)GetScreenWidth(),
+        .height = (float)GetScreenHeight()
+    };
+
+    ui->clay_context = Clay_Initialize(
+        ui->clay_arena,
+        screen_dimensions,
+        (Clay_ErrorHandler){ 0 }
+    );
+
+    if (!ui->clay_context) {
+        free(ui->clay_memory);
+        free(ui);
+        return NULL;
+    }
+
+    ui->font = LoadFont("assets/Minecraft.ttf");
+    ui->owns_font = true;
+
+    if (ui->font.texture.id == 0) {
+        TraceLog(
+            LOG_WARNING,
+            "Failed to load UI font. Falling back to default font."
+        );
+
+        ui->font = GetFontDefault();
+        ui->owns_font = false;
+    }
+
+    Clay_SetMeasureTextFunction(ui_measure_text, ui);
+
+    return ui;
+}
+
+void ui_manager_destroy(UIManager *ui) {
+    if (!ui) {
+        return;
+    }
+
+    free(ui->text_buffer);
+    free(ui->clay_memory);
+    if (ui->owns_font)
+        UnloadFont(ui->font);
+    free(ui);
+}
+
+void ui_manager_begin_frame(UIManager *ui, const GameInput *input) {
+    if (!ui || !input) {
+        return;
+    }
+
+    Clay_SetLayoutDimensions((Clay_Dimensions){
+        .width = (float)GetScreenWidth(),
+        .height = (float)GetScreenHeight()
+    });
+
+    Clay_SetPointerState(
+        (Clay_Vector2){
+            .x = input->mouse_x,
+            .y = input->mouse_y
+        },
+        input->mouse_left_down
+    );
+
+    Clay_BeginLayout();
+}
+
+void ui_manager_begin_root(
+    UIManager *ui,
+    UIContainerStyle style
+) {
+    if (!ui) {
+        return;
+    }
+
+    Clay__OpenElement();
+
+    Clay__ConfigureOpenElement((Clay_ElementDeclaration){
+        .id = CLAY_ID("UIRoot"),
+        .layout = {
+            .sizing = {
+                .width = CLAY_SIZING_GROW(0),
+                .height = CLAY_SIZING_GROW(0)
+            },
+            .layoutDirection = ui_to_clay_direction(style.direction),
+            .childAlignment = {
+                .x = ui_to_clay_align_x(style.align_x),
+                .y = ui_to_clay_align_y(style.align_y)
+            },
+            .childGap = style.gap
+        }
+    });
+}
+
+void ui_manager_end_frame(UIManager *ui) {
+    if (!ui) {
+        return;
+    }
+
+    ui->render_commands = Clay_EndLayout();
+}
+
+void ui_manager_draw(UIManager *ui) {
+    if (!ui) {
+        return;
+    }
+
+    for (int32_t i = 0; i < ui->render_commands.length; i++) {
+        Clay_RenderCommand *command =
+            Clay_RenderCommandArray_Get(&ui->render_commands, i);
+
+        switch (command->commandType) {
+            case CLAY_RENDER_COMMAND_TYPE_RECTANGLE: {
+                Clay_BoundingBox bounds = command->boundingBox;
+                Clay_RectangleRenderData *data = &command->renderData.rectangle;
+
+                DrawRectangle(
+                    (int)bounds.x,
+                    (int)bounds.y,
+                    (int)bounds.width,
+                    (int)bounds.height,
+                    ui_to_raylib_color(data->backgroundColor)
+                );
+
+                break;
+            }
+
+            case CLAY_RENDER_COMMAND_TYPE_TEXT: {
+                Clay_BoundingBox bounds = command->boundingBox;
+                Clay_TextRenderData *data = &command->renderData.text;
+
+                size_t required_size = (size_t)data->stringContents.length + 1;
+
+                if (!ui_ensure_text_buffer(ui, required_size)) {
+                    break;
+                }
+
+                if (data->stringContents.length > 0) {
+                    memcpy(
+                        ui->text_buffer,
+                        data->stringContents.chars,
+                        (size_t)data->stringContents.length
+                    );
+                }
+
+                ui->text_buffer[data->stringContents.length] = '\0';
+
+                DrawTextEx(
+                    ui->font,
+                    ui->text_buffer,
+                    (Vector2){ bounds.x, bounds.y },
+                    (float)data->fontSize,
+                    (float)data->letterSpacing,
+                    ui_to_raylib_color(data->textColor)
+                );
+
+                break;
+            }
+
+            default:
+                break;
+        }
+    }
+}
+
+void ui_manager_begin_container(
+    UIManager *ui,
+    const char *id,
+    UIContainerStyle style
+) {
+    if (!ui || !id) return;
+
+    Clay_String clay_id = {
+        .isStaticallyAllocated = false,
+        .length = (int32_t)strlen(id),
+        .chars = id
+    };
+
+    Clay__OpenElement();
+
+    Clay__ConfigureOpenElement((Clay_ElementDeclaration){
+        .id = Clay_GetElementId(clay_id),
+        .layout = {
+            .layoutDirection = ui_to_clay_direction(style.direction),
+            .childAlignment = {
+                .x = ui_to_clay_align_x(style.align_x),
+                .y = ui_to_clay_align_y(style.align_y)
+            },
+            .childGap = style.gap
+        }
+    });
+}
+
+void ui_manager_end_container(UIManager *ui) {
+    if (!ui) return;
+
+    Clay__CloseElement();
+}
