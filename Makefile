@@ -1,8 +1,8 @@
-
 CC = gcc
 TARGET_NAME = Da-Pau-Launching-Experience
 RAYLIB_DIR = external/raylib/src
 CLAY_DIR = external/clay
+ASSETS_DIR = assets
 
 # Recursively find all .c files in src/
 SRC := $(wildcard src/*.c src/*/*.c src/*/*/*.c)
@@ -21,10 +21,12 @@ ifeq ($(OS),Windows_NT)
 		MKDIR = mkdir -p "$(1)"
 		RM_DIR = rm -rf "$(1)"
 		CP_FILE = cp -f "$(1)" "$(2)"
+		CP_DIR = mkdir -p "$(2)" && cp -rf "$(1)/." "$(2)"
 	else
 		MKDIR = if not exist "$(subst /,\,$(1))" mkdir "$(subst /,\,$(1))"
 		RM_DIR = if exist "$(subst /,\,$(1))" rmdir /s /q "$(subst /,\,$(1))"
 		CP_FILE = copy /Y "$(subst /,\,$(1))" "$(subst /,\,$(2))" >nul
+		CP_DIR = xcopy /E /I /Y "$(subst /,\,$(1))" "$(subst /,\,$(2))" >nul
 	endif
 else
 	EXT =
@@ -34,6 +36,7 @@ else
 	MKDIR = mkdir -p "$(1)"
 	RM_DIR = rm -rf "$(1)"
 	CP_FILE = cp -f "$(1)" "$(2)"
+	CP_DIR = mkdir -p "$(2)" && cp -rf "$(1)/." "$(2)"
 endif
 
 # Build Mode Configuration (debug | release | asan)
@@ -63,7 +66,7 @@ DEPS = $(OBJS:.o=.d)
 
 RAYLIB_LIB = $(RAYLIB_DIR)/libraylib.a
 
-.PHONY: all debug release asan clean clean-all
+.PHONY: all debug release asan copy-assets clean clean-all
 all: debug
 
 debug:
@@ -75,7 +78,15 @@ release:
 asan:
 	@$(MAKE) build MODE=asan
 
-build: $(RAYLIB_LIB) $(TARGET)
+build: $(RAYLIB_LIB) $(TARGET) copy-assets
+
+# Always sync assets/ whenever make is run
+copy-assets:
+	@$(call CP_DIR,$(ASSETS_DIR),$(OUT_DIR)/$(ASSETS_DIR))
+ifeq ($(OS),Windows_NT)
+	@$(call MKDIR,$(SHARED_DIR))
+	@$(call CP_DIR,$(ASSETS_DIR),$(SHARED_DIR)/$(ASSETS_DIR))
+endif
 
 # Do not pass CFLAGS here or Raylib's platform defines get overwritten
 $(RAYLIB_LIB):
@@ -87,6 +98,20 @@ $(TARGET): $(OBJS)
 ifeq ($(OS),Windows_NT)
 	@$(call MKDIR,$(SHARED_DIR))
 	@$(call CP_FILE,$@,$(SHARED_TARGET))
+endif
+
+# Do not pass CFLAGS here or Raylib's platform defines get overwritten
+$(RAYLIB_LIB):
+	$(MAKE) -C $(RAYLIB_DIR) PLATFORM=PLATFORM_DESKTOP
+
+$(TARGET): $(OBJS)
+	@$(call MKDIR,$(dir $@))
+	$(CC) $(OBJS) -o $@ $(LDFLAGS)
+	@$(call CP_DIR,$(ASSETS_DIR),$(OUT_DIR)/$(ASSETS_DIR))
+ifeq ($(OS),Windows_NT)
+	@$(call MKDIR,$(SHARED_DIR))
+	@$(call CP_FILE,$@,$(SHARED_TARGET))
+	@$(call CP_DIR,$(ASSETS_DIR),$(SHARED_DIR)/$(ASSETS_DIR))
 endif
 
 # Compile source files and generate header dependencies
@@ -103,4 +128,3 @@ clean:
 
 clean-all: clean
 	$(MAKE) -C $(RAYLIB_DIR) clean
-
