@@ -9,7 +9,6 @@
 #include "raylib.h"
 
 #include "games/menu/menu.h"
-#include "engine/renderer/renderer.h"
 #include "engine/utils.h"
 #include "engine/core/game_input.h"
 #include "engine/core/engine_context.h"
@@ -66,7 +65,6 @@ typedef struct {
     TextureHandle button_hovered;
     TextureHandle contributors_button;
     TextureHandle contributors_button_hovered;
-    TextureHandle contriblist;
     UIButtonResult button_results[TOTAL_MENU_ITEMS];
     UIButtonResult contributors_button_result;
     bool showing_credits;
@@ -110,7 +108,7 @@ static ModuleInitResult menu_init(void *state, EngineContext *engine) {
     runtime->button_default = asset_manager_load_texture(engine->assets, runtime->assets, "assets/button1.png").handle;
 
     runtime->button_hovered = asset_manager_load_texture(engine->assets, runtime->assets, "assets/button2.png").handle;
-    runtime->contriblist = asset_manager_load_texture(engine->assets, runtime->assets, "assets/contrib.png").handle;
+
     runtime->contributors_button = asset_manager_load_texture(engine->assets, runtime->assets, "assets/contributton1.png").handle;
     runtime->contributors_button_hovered = asset_manager_load_texture(engine->assets, runtime->assets, "assets/contributton2.png").handle;
     runtime->showing_credits = false;
@@ -291,9 +289,42 @@ static void menu_draw(void *state, EngineContext *engine) {
     ui_manager_end_container(engine->ui);
 
     if (runtime->showing_credits) {
+        ui_manager_text(engine->ui, "Contributors",
+            (UITextStyle){
+                .font_size = 24,
+                .color = gold,
+                .alignment = UI_TEXT_ALIGN_CENTER
+            }
+        );
 
-
-        renderer_draw_texture(engine->assets, runtime->contriblist, (Rectangle){GetScreenWidth()/2-300, 150, 600, 524, 620});
+        ui_manager_text(engine->ui, "Contributor names go here",
+            (UITextStyle){
+                .font_size = 20,
+                .color = pink,
+                .alignment = UI_TEXT_ALIGN_CENTER
+            }
+        );
+        ui_manager_text(engine->ui, "Special Thanks",
+            (UITextStyle){
+                .font_size = 24,
+                .color = gold,
+                .alignment = UI_TEXT_ALIGN_CENTER
+            }
+        );
+        ui_manager_text(engine->ui, "Special thankies go here",
+            (UITextStyle){
+                .font_size = 20,
+                .color = pink,
+                .alignment = UI_TEXT_ALIGN_CENTER
+            }
+        );
+        ui_manager_text(engine->ui, "Press ENTER to return",
+            (UITextStyle){
+                .font_size = 16,
+                .color = GRAY,
+                .alignment = UI_TEXT_ALIGN_CENTER
+            }
+        );
     }
     else if (!runtime->is_animating_out) {
 
@@ -368,11 +399,6 @@ static void menu_draw(void *state, EngineContext *engine) {
         DrawText("Use UP/DOWN to navigate and ENTER to select", 40, screen_height - 50, 16, GRAY );
     }
     ui_manager_end_container(engine->ui);
-     if (runtime->showing_credits) {
-
-
-        renderer_draw_texture(engine->assets, runtime->contriblist, (Rectangle){GetScreenWidth()/2-300, 150, 600, 524, 620});
-    }
 }
 
 static void menu_cleanup(void *state, EngineContext *engine) {
