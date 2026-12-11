@@ -100,20 +100,6 @@ ifeq ($(OS),Windows_NT)
 	@$(call CP_FILE,$@,$(SHARED_TARGET))
 endif
 
-# Do not pass CFLAGS here or Raylib's platform defines get overwritten
-$(RAYLIB_LIB):
-	$(MAKE) -C $(RAYLIB_DIR) PLATFORM=PLATFORM_DESKTOP
-
-$(TARGET): $(OBJS)
-	@$(call MKDIR,$(dir $@))
-	$(CC) $(OBJS) -o $@ $(LDFLAGS)
-	@$(call CP_DIR,$(ASSETS_DIR),$(OUT_DIR)/$(ASSETS_DIR))
-ifeq ($(OS),Windows_NT)
-	@$(call MKDIR,$(SHARED_DIR))
-	@$(call CP_FILE,$@,$(SHARED_TARGET))
-	@$(call CP_DIR,$(ASSETS_DIR),$(SHARED_DIR)/$(ASSETS_DIR))
-endif
-
 # Compile source files and generate header dependencies
 $(OBJ_DIR)/%.o: %.c
 	@$(call MKDIR,$(dir $@))
