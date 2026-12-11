@@ -329,7 +329,6 @@ static void menu_draw(void *state, EngineContext *engine) {
     else if (!runtime->is_animating_out) {
 
         UIButtonStyle style = ui_manager_default_button_style();
-        style.width = 350;
         style.height = 60;
 
         style.hover_texture = runtime->button_hovered;
