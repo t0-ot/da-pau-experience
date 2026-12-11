@@ -45,7 +45,7 @@ static const MenuConfig MENU_REGISTRY[] = {
  * @brief Number of available options in the menu registry.
  */
 #define TOTAL_MENU_ITEMS (sizeof(MENU_REGISTRY) / sizeof(MENU_REGISTRY[0]))
-
+#define TOTAL_MENU_CHOICES (TOTAL_MENU_ITEMS + 1)
 
 /**
  * @brief Runtime state owned by the main menu module.
@@ -63,7 +63,11 @@ typedef struct {
     ResourceGroupHandle assets; /**< Group owning this session's textures. */
     TextureHandle button_default;
     TextureHandle button_hovered;
+    TextureHandle contributors_button;
+    TextureHandle contributors_button_hovered;
     UIButtonResult button_results[TOTAL_MENU_ITEMS];
+    UIButtonResult contributors_button_result;
+    bool showing_credits;
 } menu_runtime;
 
 static void menu_select_choice(
@@ -105,6 +109,10 @@ static ModuleInitResult menu_init(void *state, EngineContext *engine) {
 
     runtime->button_hovered = asset_manager_load_texture(engine->assets, runtime->assets, "assets/button2.png").handle;
 
+    runtime->contributors_button = asset_manager_load_texture(engine->assets, runtime->assets, "assets/contributton1.png").handle;
+    runtime->contributors_button_hovered = asset_manager_load_texture(engine->assets, runtime->assets, "assets/contributton2.png").handle;
+    runtime->showing_credits = false;
+    runtime->contributors_button_result = (UIButtonResult){0};
     for (size_t i = 0; i < TOTAL_MENU_ITEMS; i++) {
         runtime->button_results[i] = (UIButtonResult){0};
     }
@@ -154,6 +162,15 @@ static ModuleActionResult menu_update(
             return MODULE_ACTION_CONTINUE;
         }
     }
+    if (runtime->contributors_button_result.hovered) {
+        runtime->highlighted_choice = (int)TOTAL_MENU_ITEMS;
+    }
+
+    if (runtime->contributors_button_result.clicked) {
+        runtime->contributors_button_result = (UIButtonResult){0};
+        runtime->showing_credits = true;
+        return MODULE_ACTION_CONTINUE;
+    }
 
     if (runtime->input_cooldown > 0.0f)
         runtime->input_cooldown -= delta_time;
@@ -163,26 +180,44 @@ static ModuleActionResult menu_update(
             runtime->highlighted_choice--;
 
             if (runtime->highlighted_choice < 0)
-                runtime->highlighted_choice = (int)TOTAL_MENU_ITEMS - 1;
+                runtime->highlighted_choice = (int)TOTAL_MENU_CHOICES - 1;
 
             runtime->input_cooldown = MENU_INPUT_INTERVAL;
         }
         else if (input->down_pressed) {
             runtime->highlighted_choice++;
 
-            if (runtime->highlighted_choice >= (int)TOTAL_MENU_ITEMS)
+            if (runtime->highlighted_choice >= (int)TOTAL_MENU_CHOICES)
                 runtime->highlighted_choice = 0;
 
             runtime->input_cooldown = MENU_INPUT_INTERVAL;
         }
     }
+    /* Handle the credits screen. */
+    if (runtime->showing_credits) {
+        if (input->confirm)
+            runtime->showing_credits = false;
 
+        return MODULE_ACTION_CONTINUE;
+    }
+
+    /* Open credits when the Contributors button is clicked. */
+    if (runtime->contributors_button_result.clicked) {
+        runtime->contributors_button_result = (UIButtonResult){0};
+        runtime->showing_credits = true;
+
+        return MODULE_ACTION_CONTINUE;
+    }
     if (input->confirm) {
-        runtime->selected_choice =
-            MENU_REGISTRY[runtime->highlighted_choice].choice;
-
-        runtime->is_animating_out = true;
-        runtime->animation_time = 0.0f;
+        if (runtime->highlighted_choice == (int)TOTAL_MENU_ITEMS) {
+            runtime->showing_credits = true;
+        }
+        else {
+            menu_select_choice(
+                runtime,
+                MENU_REGISTRY[runtime->highlighted_choice].choice
+            );
+        }
     }
 
     return MODULE_ACTION_CONTINUE;
@@ -221,7 +256,7 @@ static void menu_draw(void *state, EngineContext *engine) {
         .direction = UI_LAYOUT_VERTICAL,
         .align_x = UI_ALIGN_CENTER,
         .align_y = UI_ALIGN_CENTER,
-        .gap = 60
+        .gap = 40
     });
 
     //start a clay container something like that HHAHAHA
@@ -253,8 +288,45 @@ static void menu_draw(void *state, EngineContext *engine) {
 
     ui_manager_end_container(engine->ui);
 
-    /* Hide the options while the menu transitions out. */
-    if (!runtime->is_animating_out) {
+    if (runtime->showing_credits) {
+        ui_manager_text(engine->ui, "Contributors",
+            (UITextStyle){
+                .font_size = 24,
+                .color = gold,
+                .alignment = UI_TEXT_ALIGN_CENTER
+            }
+        );
+
+        ui_manager_text(engine->ui, "Contributor names go here",
+            (UITextStyle){
+                .font_size = 20,
+                .color = pink,
+                .alignment = UI_TEXT_ALIGN_CENTER
+            }
+        );
+        ui_manager_text(engine->ui, "Special Thanks",
+            (UITextStyle){
+                .font_size = 24,
+                .color = gold,
+                .alignment = UI_TEXT_ALIGN_CENTER
+            }
+        );
+        ui_manager_text(engine->ui, "Special thankies go here",
+            (UITextStyle){
+                .font_size = 20,
+                .color = pink,
+                .alignment = UI_TEXT_ALIGN_CENTER
+            }
+        );
+        ui_manager_text(engine->ui, "Press ENTER to return",
+            (UITextStyle){
+                .font_size = 16,
+                .color = GRAY,
+                .alignment = UI_TEXT_ALIGN_CENTER
+            }
+        );
+    }
+    else if (!runtime->is_animating_out) {
 
         UIButtonStyle style = ui_manager_default_button_style();
         style.width = 350;
@@ -269,9 +341,12 @@ static void menu_draw(void *state, EngineContext *engine) {
             .align_x = UI_ALIGN_CENTER,
             .align_y = UI_ALIGN_CENTER,
             .gap = 12,
+            .width = 350
         });
 
-        for (size_t i = 0; i < TOTAL_MENU_ITEMS; i++) {
+        /* Draw every menu option except Quit Game. */
+        for (size_t i = 0; i < TOTAL_MENU_ITEMS - 1; i++) {
+            style.width = 350;
             style.focused = ((int)i == runtime->highlighted_choice);
 
             runtime->button_results[i] = ui_manager_button(
@@ -282,6 +357,44 @@ static void menu_draw(void *state, EngineContext *engine) {
             );
         }
 
+        /* Put Quit Game and Contributors on the same row. */
+        ui_manager_begin_container(engine->ui, "BottomMenuRow", (UIContainerStyle){
+            .direction = UI_LAYOUT_HORIZONTAL,
+            .align_x = UI_ALIGN_START,
+            .align_y = UI_ALIGN_CENTER,
+            .gap = 10,
+            .width = 350,
+            .height = 60
+        });
+
+        /* Quit Game */
+        style.width = 280;
+        style.focused = ((int)(TOTAL_MENU_ITEMS - 1) == runtime->highlighted_choice);
+
+        runtime->button_results[TOTAL_MENU_ITEMS - 1] = ui_manager_button(
+            engine->ui,
+            MENU_REGISTRY[TOTAL_MENU_ITEMS - 1].text,
+            MENU_REGISTRY[TOTAL_MENU_ITEMS - 1].text,
+            style
+        );
+
+        /* Contributors */
+        UIButtonStyle contribstyle = ui_manager_default_button_style();
+        contribstyle.width = 60;
+        contribstyle.height = 60;
+        contribstyle.hover_texture = runtime->contributors_button_hovered;
+        contribstyle.texture = runtime->contributors_button;
+        contribstyle.pressed_texture = runtime->contributors_button_hovered;
+        contribstyle.focused =
+            runtime->highlighted_choice == (int)TOTAL_MENU_ITEMS;
+        runtime->contributors_button_result = ui_manager_button(
+            engine->ui,
+            "contributors",
+            " ",
+            contribstyle
+        );
+
+        ui_manager_end_container(engine->ui);
         ui_manager_end_container(engine->ui);
 
         DrawText("Use UP/DOWN to navigate and ENTER to select", 40, screen_height - 50, 16, GRAY );
