@@ -85,6 +85,7 @@ typedef struct {
     UIAlignment align_y;
 
     unsigned short gap;
+    unsigned short padding;
 
     float width;
     float height;

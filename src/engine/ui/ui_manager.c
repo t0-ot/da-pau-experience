@@ -330,7 +330,14 @@ void ui_manager_begin_root(
                 .x = ui_to_clay_align_x(style.align_x),
                 .y = ui_to_clay_align_y(style.align_y)
             },
-            .childGap = style.gap
+            .childGap = style.gap,
+            .padding = (Clay_Padding){
+                .left = style.padding,
+                .right = style.padding,
+                .top = style.padding,
+                .bottom = style.padding
+
+            }
         }
     });
 }
