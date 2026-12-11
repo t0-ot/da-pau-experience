@@ -44,8 +44,8 @@ static ModuleInitResult tron_init(void *state, EngineContext *engine) {
 
     runtime->resources.assets = resource_group_manager_create_group(engine->groups);
 
-    SoundLoadResult tron_win_sfx = audio_manager_load_sound(engine->audio, runtime->resources.assets, "assets/tronwin.mp3");
-    SoundLoadResult tron_lose_sfx = audio_manager_load_sound(engine->audio, runtime->resources.assets, "assets/tronlose.mp3");
+    SoundLoadResult tron_win_sfx = audio_manager_load_sound(engine->audio, runtime->resources.assets, "assets/tron_win.wav");
+    SoundLoadResult tron_lose_sfx = audio_manager_load_sound(engine->audio, runtime->resources.assets, "assets/tron_lose.wav");
     SoundLoadResult tron_dun_sfx = audio_manager_load_sound(engine->audio, runtime->resources.assets, "assets/trondun2.mp3");
     SoundLoadResult tron_explodelage_sfx = audio_manager_load_sound(engine->audio, runtime->resources.assets, "assets/tronexplode.mp3");
 
