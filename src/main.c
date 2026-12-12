@@ -102,11 +102,8 @@ int main(void) {
     const Game_Entry *next_game = game_registry_fetch_menu();
 
     while (session.is_running) {
-        if (next_game == NULL) {
-            fprintf(stderr, "[GAME_REGISTRY_ERROR] Failed to retrieve the next game module\n");
-            application_failed = true;
+        if (next_game == NULL)
             break;
-        }
 
         SessionResult result = session_set_module(&session, next_game->module);
 
