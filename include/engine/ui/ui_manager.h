@@ -79,19 +79,30 @@ typedef struct {
 } UIButtonResult;
 
 typedef struct {
+    unsigned short left;
+    unsigned short right;
+    unsigned short top;
+    unsigned short bottom;
+} UIPaddingInfo;
+
+typedef struct {
     UILayoutDirection direction;
 
     UIAlignment align_x;
     UIAlignment align_y;
 
     unsigned short gap;
-    unsigned short padding;
+    UIPaddingInfo padding;
 
     float width;
     float height;
 
     bool has_background;
     Color background_color;
+
+    bool has_scroll;
+    bool clip_horizontal;
+    bool clip_vertical;
 
     float corner_radius;
 } UIContainerStyle;

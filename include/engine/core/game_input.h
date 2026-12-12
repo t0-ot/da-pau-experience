@@ -36,6 +36,9 @@ typedef struct {
     float mouse_x;
     float mouse_y;
 
+    float scroll_x;
+    float scroll_y;
+
     bool mouse_left_down;
     bool mouse_left_pressed;
 } GameInput;

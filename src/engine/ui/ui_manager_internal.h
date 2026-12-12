@@ -11,7 +11,7 @@ UIManager *ui_manager_create(AssetManager *assets);
 void ui_manager_destroy(UIManager *ui);
 
 /* UI frame lifecycle: session-only */
-void ui_manager_begin_frame(UIManager *ui, const GameInput *input);
+void ui_manager_begin_frame(UIManager *ui, const GameInput *input, float delta_time);
 void ui_manager_end_frame(UIManager *ui);
 void ui_manager_draw(UIManager *ui);
 

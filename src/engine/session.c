@@ -134,7 +134,7 @@ ModuleActionResult session_run(GameSession *session) {
         if (session->current_module->draw != NULL) {
 
             /* Begin the UI layout for this frame. */
-            ui_manager_begin_frame(session->engine->ui, &input);
+            ui_manager_begin_frame(session->engine->ui, &input, delta_time);
 
             session->current_module->draw(
                 session->current_state,

@@ -148,7 +148,6 @@ static ModuleActionResult menu_update(
 
         return MODULE_ACTION_CONTINUE;
     }
-
     // Process mouse interactions from the previous frame.
     for (size_t i = 0; i < TOTAL_MENU_ITEMS; i++) {
         UIButtonResult result = runtime->button_results[i];
@@ -236,7 +235,6 @@ static void menu_draw(void *state, EngineContext *engine) {
         return;
 
     const int screen_height = GetScreenHeight();
-
     const char *title = MODULE_NAME;
     const int title_size = 48;
 
@@ -250,6 +248,7 @@ static void menu_draw(void *state, EngineContext *engine) {
 
     Color pink = { 255, 105, 180, 255 };
     Color gold = { 255, 215, 0, 255 };
+    Color OFF_WHITE = { 245, 230, 238, 255 };
 
     //make da root container
     ui_manager_begin_root(engine->ui, (UIContainerStyle){
@@ -284,11 +283,36 @@ static void menu_draw(void *state, EngineContext *engine) {
         }
     );
 
-    ui_manager_end_container(engine->ui);
+    ui_manager_end_container(engine->ui); //Container ender for TitleUnderline
 
-    ui_manager_end_container(engine->ui);
+    ui_manager_end_container(engine->ui); //Container ender for TitleGroup
 
     if (runtime->showing_credits) {
+        ui_manager_begin_container(engine->ui, "CreditsViewPort",
+            (UIContainerStyle){
+                .direction = UI_LAYOUT_HORIZONTAL,
+                .align_x = UI_ALIGN_START,
+                .align_y = UI_ALIGN_START,
+                .width = (float)(GetScreenWidth()/1.5)
+            }
+        );
+        ui_manager_begin_container(engine->ui, "left side panel",
+            (UIContainerStyle) {
+                .direction = UI_LAYOUT_VERTICAL,
+                .align_x = UI_ALIGN_START,
+                .align_y = UI_ALIGN_START,
+                .width = (float)(GetScreenWidth()/4),
+                .gap = 10
+            }
+        );
+        ui_manager_begin_container(engine->ui, "Contributors Container",
+            (UIContainerStyle) {
+                .direction = UI_LAYOUT_VERTICAL,
+                .align_x = UI_ALIGN_START,
+                .align_y = UI_ALIGN_START,
+                .width = (float)(GetScreenWidth()/4)
+            }
+        );
         ui_manager_text(engine->ui, "Contributors",
             (UITextStyle){
                 .font_size = 24,
@@ -296,12 +320,51 @@ static void menu_draw(void *state, EngineContext *engine) {
                 .alignment = UI_TEXT_ALIGN_CENTER
             }
         );
-
-        ui_manager_text(engine->ui, "Contributor names go here",
+        ui_manager_begin_container(engine->ui, "Contrib list",
+            (UIContainerStyle) {
+                .direction = UI_LAYOUT_VERTICAL,
+                .align_x = UI_ALIGN_START,
+                .align_y = UI_ALIGN_START,
+                .width = (float)(GetScreenWidth()/4),
+                .padding = (UIPaddingInfo){
+                        .left = 25,
+                        .right = 10,
+                        .top = 10,
+                        .bottom = 10
+                },
+                .gap = 5
+            }
+        );
+        ui_manager_text(engine->ui, "@t0-ot",
             (UITextStyle){
                 .font_size = 20,
                 .color = pink,
                 .alignment = UI_TEXT_ALIGN_CENTER
+            }
+        );
+        ui_manager_text(engine->ui, "@moominnnn213",
+            (UITextStyle){
+                .font_size = 20,
+                .color = pink,
+                .alignment = UI_TEXT_ALIGN_CENTER
+            }
+        );
+        ui_manager_text(engine->ui, "@davidrogeliocmartinez-sudo",
+            (UITextStyle){
+                .font_size = 20,
+                .color = pink,
+                .alignment = UI_TEXT_ALIGN_CENTER
+            }
+        );
+        ui_manager_end_container(engine->ui);
+        ui_manager_end_container(engine->ui);
+
+        ui_manager_begin_container(engine->ui, "Special Thanks Container",
+            (UIContainerStyle) {
+                .direction = UI_LAYOUT_VERTICAL,
+                .align_x = UI_ALIGN_START,
+                .align_y = UI_ALIGN_START,
+                .width = (float)(GetScreenWidth()/4),
             }
         );
         ui_manager_text(engine->ui, "Special Thanks",
@@ -311,13 +374,243 @@ static void menu_draw(void *state, EngineContext *engine) {
                 .alignment = UI_TEXT_ALIGN_CENTER
             }
         );
-        ui_manager_text(engine->ui, "Special thankies go here",
+        ui_manager_begin_container(engine->ui, "Thanks list",
+            (UIContainerStyle) {
+                .direction = UI_LAYOUT_VERTICAL,
+                .align_x = UI_ALIGN_START,
+                .align_y = UI_ALIGN_START,
+                .width = (float)(GetScreenWidth()/4),
+                .padding = (UIPaddingInfo){
+                        .left = 25,
+                        .right = 10,
+                        .top = 10,
+                        .bottom = 10
+                    },
+                .gap = 5
+            }
+        );
+        ui_manager_text(engine->ui, "@sephtis101",
             (UITextStyle){
                 .font_size = 20,
                 .color = pink,
                 .alignment = UI_TEXT_ALIGN_CENTER
             }
         );
+        ui_manager_text(engine->ui, "@zzekwz",
+            (UITextStyle){
+                .font_size = 20,
+                .color = pink,
+                .alignment = UI_TEXT_ALIGN_CENTER
+            }
+        );
+        ui_manager_end_container(engine->ui); //Container ender for Thank list
+        ui_manager_end_container(engine->ui); //Container ender for Special Thanks Container
+        ui_manager_end_container(engine->ui); //Container ender for Left Panel
+
+        ui_manager_begin_container(engine->ui, "Right Panel",
+            (UIContainerStyle) {
+                .direction = UI_LAYOUT_VERTICAL,
+                .align_y = UI_ALIGN_START,
+                .align_x = UI_ALIGN_START,
+                .width = (float)(GetScreenWidth()/1.75) - (float)(GetScreenWidth()/5),
+                .gap = 15
+            }
+        );
+        ui_manager_text(engine->ui, "Assets",
+            (UITextStyle){
+                .font_size = 24,
+                .color = gold,
+                .alignment = UI_TEXT_ALIGN_CENTER
+            }
+        );
+        ui_manager_begin_container(engine->ui, "Right Table",
+            (UIContainerStyle) {
+                .direction = UI_LAYOUT_HORIZONTAL,
+                .align_y = UI_ALIGN_START,
+                .align_x = UI_ALIGN_CENTER,
+                .width = (float)(GetScreenWidth()/1.75) - (float)(GetScreenWidth()/6),
+                .height = (float)(GetScreenHeight()/2),
+                .has_background = true,
+                .background_color = (Color){30, 30, 30, 255},
+                .padding = (UIPaddingInfo){
+                    .left = 15,
+                    .right = 15,
+                    .top = 0,
+                    .bottom = 15
+                }
+            }
+        );
+
+        ui_manager_begin_container(engine->ui, "AssetNameColumn",
+            (UIContainerStyle) {
+                .direction = UI_LAYOUT_VERTICAL,
+                .align_y = UI_ALIGN_START,
+                .align_x = UI_ALIGN_START,
+                .width = (float)((float)(GetScreenWidth()/1.75) - (float)(GetScreenWidth()/6))/2,
+                .height = (float)(GetScreenHeight()/2) / 9,
+                .has_background = true,
+                .background_color = (Color){50, 50, 50, 255},
+                .gap = 20,
+                .padding = (UIPaddingInfo) {
+                    .left = 15,
+                    .top = 15,
+                    .bottom = 15,
+                    .right = 15
+                }
+            }
+        );
+        ui_manager_text(engine->ui, "Asset/Package Name",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = (Color){106, 190, 48, 255},
+                .alignment = UI_TEXT_ALIGN_LEFT
+            }
+        );
+        ui_manager_text(engine->ui, "Raylib",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_LEFT
+            }
+        );
+        ui_manager_text(engine->ui, "Clay (clay.h)",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_LEFT
+            }
+        );
+        ui_manager_text(engine->ui, "Explosion Anim Pack",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_RIGHT
+            }
+        );
+        ui_manager_text(engine->ui, "Win and lose Melodies",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_LEFT
+            }
+        );
+        ui_manager_text(engine->ui, "Apple bite",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_LEFT
+            }
+        );
+        ui_manager_text(engine->ui, "Fruit Catcher All Assets",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_LEFT
+            }
+        );
+        ui_manager_text(engine->ui, "Tawid Kalsada All Assets",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_LEFT
+            }
+        );
+        ui_manager_text(engine->ui, "Snake Apple Texture",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_LEFT
+            }
+        );
+        ui_manager_end_container(engine->ui);
+        ui_manager_begin_container(engine->ui, "Creator/SourceColumn",
+            (UIContainerStyle) {
+                .direction = UI_LAYOUT_VERTICAL,
+                .align_y = UI_ALIGN_START,
+                .align_x = UI_ALIGN_END,
+                .width = (float)((float)(GetScreenWidth()/1.75) - (float)(GetScreenWidth()/6))/2,
+                .height = (float)(GetScreenHeight()/2) / 9,
+                .has_background = true,
+                .background_color = (Color){50, 50, 50, 255},
+                .gap = 20,
+                .padding = (UIPaddingInfo) {
+                    .left = 15,
+                    .top = 15,
+                    .bottom = 15,
+                    .right = 15
+                }
+            }
+        );
+        ui_manager_text(engine->ui, "Creator/Source",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = (Color){106, 190, 48, 255},
+                .alignment = UI_TEXT_ALIGN_RIGHT
+            }
+        );
+        ui_manager_text(engine->ui, "Ramon Santamaria",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_RIGHT
+            }
+        );
+        ui_manager_text(engine->ui, "Nic Barker",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_RIGHT
+            }
+        );
+        ui_manager_text(engine->ui, "Ansimuz",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_RIGHT
+            }
+        );
+        ui_manager_text(engine->ui, "Vircon32",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_RIGHT
+            }
+        );
+        ui_manager_text(engine->ui, "Squarebun",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_RIGHT
+            }
+        );
+        ui_manager_text(engine->ui, "@moominnnn213",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_RIGHT
+            }
+        );
+        ui_manager_text(engine->ui, "@moominnnn213",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_RIGHT
+            }
+        );
+        ui_manager_text(engine->ui, "@moominnnn213",
+            (UITextStyle){
+                .font_size = (float)(GetScreenHeight()/2) / 20,
+                .color = OFF_WHITE,
+                .alignment = UI_TEXT_ALIGN_RIGHT
+            }
+        );
+        ui_manager_end_container(engine->ui);
+
+        ui_manager_end_container(engine->ui); //Container ender for Right Table
+        ui_manager_end_container(engine->ui); //Container ender for Right Panel
+
+        ui_manager_end_container(engine->ui); //Container ender for CreditsViewPort
+
         ui_manager_text(engine->ui, "Press ENTER to return",
             (UITextStyle){
                 .font_size = 16,
@@ -384,8 +677,7 @@ static void menu_draw(void *state, EngineContext *engine) {
         contribstyle.hover_texture = runtime->contributors_button_hovered;
         contribstyle.texture = runtime->contributors_button;
         contribstyle.pressed_texture = runtime->contributors_button_hovered;
-        contribstyle.focused =
-            runtime->highlighted_choice == (int)TOTAL_MENU_ITEMS;
+        contribstyle.focused = runtime->highlighted_choice == (int)TOTAL_MENU_ITEMS;
         runtime->contributors_button_result = ui_manager_button(
             engine->ui,
             "contributors",

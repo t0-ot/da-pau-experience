@@ -9,6 +9,8 @@
 #define CLAY_IMPLEMENTATION
 #include "clay.h"
 
+#define SCROLL_SENSITIVITY 5
+
 #include <float.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -282,7 +284,7 @@ void ui_manager_destroy(UIManager *ui) {
     free(ui);
 }
 
-void ui_manager_begin_frame(UIManager *ui, const GameInput *input) {
+void ui_manager_begin_frame(UIManager *ui, const GameInput *input, float delta_time) {
     if (!ui || !input) {
         return;
     }
@@ -303,6 +305,15 @@ void ui_manager_begin_frame(UIManager *ui, const GameInput *input) {
             .y = input->mouse_y
         },
         input->mouse_left_down
+    );
+
+    Clay_UpdateScrollContainers(
+        true,
+        (Clay_Vector2) {
+            .x = input->scroll_x * SCROLL_SENSITIVITY,
+            .y = input->scroll_y * SCROLL_SENSITIVITY
+        },
+        delta_time
     );
 
     Clay_BeginLayout();
@@ -332,12 +343,18 @@ void ui_manager_begin_root(
             },
             .childGap = style.gap,
             .padding = (Clay_Padding){
-                .left = style.padding,
-                .right = style.padding,
-                .top = style.padding,
-                .bottom = style.padding
+                .left = style.padding.left,
+                .right = style.padding.right,
+                .top = style.padding.top,
+                .bottom = style.padding.bottom
 
             }
+
+        },
+        .clip = {
+            .horizontal = style.clip_horizontal,
+            .vertical = style.clip_vertical,
+            .childOffset = style.has_scroll ? Clay_GetScrollOffset() : (Clay_Vector2){0, 0}
         }
     });
 }
@@ -377,7 +394,6 @@ void ui_manager_draw(UIManager *ui) {
 
                 break;
             }
-
             case CLAY_RENDER_COMMAND_TYPE_TEXT: {
                 Clay_BoundingBox bounds = command->boundingBox;
                 Clay_TextRenderData *data = &command->renderData.text;
@@ -490,7 +506,14 @@ void ui_manager_begin_container(
                 .y = ui_to_clay_align_y(style.align_y)
             },
 
-            .childGap = style.gap
+            .childGap = style.gap,
+            .padding = (Clay_Padding){
+                .left = style.padding.left,
+                .right = style.padding.right,
+                .top = style.padding.top,
+                .bottom = style.padding.bottom
+
+            }
         },
 
         .backgroundColor = style.has_background
@@ -507,6 +530,11 @@ void ui_manager_begin_container(
             .topRight = style.corner_radius,
             .bottomLeft = style.corner_radius,
             .bottomRight = style.corner_radius
+        },
+        .clip = {
+            .horizontal = style.clip_horizontal,
+            .vertical = style.clip_vertical,
+            .childOffset = Clay_GetScrollOffset()
         }
     });
 }

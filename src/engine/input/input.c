@@ -29,6 +29,10 @@ GameInput input_poll(void) {
     input.mouse_x = mouse_position.x;
     input.mouse_y = mouse_position.y;
 
+    Vector2 scroll_position = GetMouseWheelMoveV();
+    input.scroll_x = scroll_position.x;
+    input.scroll_y = scroll_position.y;
+
     input.mouse_left_down = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
     input.mouse_left_pressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 
