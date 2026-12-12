@@ -116,14 +116,17 @@ int main(void) {
 
         ModuleActionResult action = session_run(&session);
 
-        if (action == MODULE_ACTION_FINISHED)
-            next_game = game_registry_get_next(session.current_module, session.current_state);
-        else if (action == MODULE_ACTION_QUIT)
-            session.is_running = 0;
-        else {
-            session.is_running = 0;
-            application_failed = true;
-            module_print_action_error(action);
+        switch (action) {
+            case MODULE_ACTION_FINISHED:
+                next_game = game_registry_get_next(session.current_module, session.current_state);
+                break;
+            case MODULE_ACTION_QUIT:
+                session.is_running = 0;
+                break;
+            default:
+                session.is_running = 0;
+                application_failed = true;
+                module_print_action_error(action);
         }
 
     }
