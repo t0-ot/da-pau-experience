@@ -12,6 +12,7 @@
 #define SCROLL_SENSITIVITY 5
 
 #include <float.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -425,7 +426,15 @@ void ui_manager_draw(UIManager *ui) {
 
                 break;
             }
-
+            case CLAY_RENDER_COMMAND_TYPE_SCISSOR_START: {
+                Clay_BoundingBox bounds = command->boundingBox;
+                BeginScissorMode((int)roundf(bounds.x), (int)roundf(bounds.y), (int)roundf(bounds.width), (int)roundf(bounds.height));
+                break;
+            }
+            case CLAY_RENDER_COMMAND_TYPE_SCISSOR_END: {
+                EndScissorMode();
+                break;
+            }
             case CLAY_RENDER_COMMAND_TYPE_IMAGE: {
                 Clay_BoundingBox bounds = command->boundingBox;
 
@@ -534,7 +543,7 @@ void ui_manager_begin_container(
         .clip = {
             .horizontal = style.clip_horizontal,
             .vertical = style.clip_vertical,
-            .childOffset = Clay_GetScrollOffset()
+            .childOffset = style.has_scroll ? Clay_GetScrollOffset() : (Clay_Vector2){0, 0}
         }
     });
 }
