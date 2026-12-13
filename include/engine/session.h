@@ -45,6 +45,7 @@ typedef struct {
     const GameModule *current_module; /**< Currently active game module. */
     void *current_state;              /**< Runtime state allocated for the active module. */
     EngineContext *engine;            /**< Shared engine services used by the session. */
+    size_t frame_count;
     bool is_running;                  /**< Whether the session is still running. */
 } GameSession;
 

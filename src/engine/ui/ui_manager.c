@@ -285,7 +285,7 @@ void ui_manager_destroy(UIManager *ui) {
     free(ui);
 }
 
-void ui_manager_begin_frame(UIManager *ui, const GameInput *input, float delta_time) {
+void ui_manager_begin_frame(UIManager *ui, const GameInput *input, float delta_time, size_t frame_count) {
     if (!ui || !input) {
         return;
     }
@@ -293,7 +293,7 @@ void ui_manager_begin_frame(UIManager *ui, const GameInput *input, float delta_t
     // Store a copy of the current frame's input.
     ui->input = *input;
 
-    ui->frame_number++;
+    ui->frame_number = frame_count;
 
     Clay_SetLayoutDimensions((Clay_Dimensions){
         .width = (float)GetScreenWidth(),

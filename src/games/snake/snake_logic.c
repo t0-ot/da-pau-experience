@@ -1,10 +1,9 @@
 #include <string.h>
-#include <stdlib.h>
 #include "engine/utils.h"
 #include "engine/storage/highscore.h"
 #include "games/snake/snake_logic.h"
 
-void handleDeath(snake_runtime *runtime) {
+void handleDeath(snake_runtime *runtime, rnd_pcg_t *rng) {
     reset_entity(&runtime->snake, 2, runtime->play_width/2, runtime->play_height/2);
 
     runtime->has_moved = false;
@@ -12,13 +11,13 @@ void handleDeath(snake_runtime *runtime) {
     runtime->is_moving = false;
     runtime->normalFruitSet.pointList.amt = 1;
     runtime->pending_growth = 0;
-    spawnFruit(runtime->normalFruitSet.pointList,  0, &runtime->snake, runtime->play_width, runtime->play_height);
+    spawnFruit(runtime->normalFruitSet.pointList,  0, &runtime->snake, runtime->play_width, runtime->play_height, rng);
 }
 
-void spawnFruit(Point_list fruitView, int fruitNumber, const Segmented_entity *snake, int spawnWidth, int spawnHeight) {
+void spawnFruit(Point_list fruitView, int fruitNumber, const Segmented_entity *snake, int spawnWidth, int spawnHeight, rnd_pcg_t *rng) {
     do {
-        fruitView.points[fruitNumber].posX = (rand() % spawnWidth);
-        fruitView.points[fruitNumber].posY = (rand() % spawnHeight);
+        fruitView.points[fruitNumber].posX = (rnd_pcg_range(rng, 0, spawnWidth-1));
+        fruitView.points[fruitNumber].posY = (rnd_pcg_range(rng, 0, spawnHeight-1));
     } while (segmented_collision_with_pointlist(snake, &fruitView, fruitNumber) || collisionCheckOne(&fruitView, &fruitView, 0, fruitNumber));
 }
 
@@ -51,7 +50,7 @@ static bool shrinkFruitList(fruitData *targetFruitData, uint16_t newAmt) {
  * @param play_width Width of the play area.
  * @param play_height Height of the play area.
  */
-static bool handleMilestoneFruit(fruitData *fruitAwardTarget, const Segmented_entity *snake, int play_width, int play_height, int pending_segments) {
+static bool handleMilestoneFruit(fruitData *fruitAwardTarget, const Segmented_entity *snake, int play_width, int play_height, int pending_segments, rnd_pcg_t *rng) {
     int future_segments = snake->segments.amt + pending_segments;
     int board_capacity = play_width * play_height;
 
@@ -65,11 +64,11 @@ static bool handleMilestoneFruit(fruitData *fruitAwardTarget, const Segmented_en
         return false;
     }
 
-    spawnFruit(fruitAwardTarget->pointList, fruitAwardTarget->pointList.amt - 1, snake, play_width, play_height);
+    spawnFruit(fruitAwardTarget->pointList, fruitAwardTarget->pointList.amt - 1, snake, play_width, play_height, rng);
     return true;
 }
 
-bool handleFruitCollision(fruitData *collidedFruitData, Segmented_entity *snakeInfo, int collidedFruitNum, int play_width, int play_height, int *pending_growth) {
+bool handleFruitCollision(fruitData *collidedFruitData, Segmented_entity *snakeInfo, int collidedFruitNum, int play_width, int play_height, int *pending_growth, rnd_pcg_t *rng) {
     if (collidedFruitData->spec && collidedFruitData->spec->onEat) {
         collidedFruitData->spec->onEat(collidedFruitData->spec->fruitType, snakeInfo, pending_growth);
     }
@@ -91,10 +90,10 @@ bool handleFruitCollision(fruitData *collidedFruitData, Segmented_entity *snakeI
         return shrinkFruitList(collidedFruitData, (uint16_t)new_amt);
     }
 
-    if (!handleMilestoneFruit(collidedFruitData, snakeInfo, play_width, play_height, *pending_growth))
+    if (!handleMilestoneFruit(collidedFruitData, snakeInfo, play_width, play_height, *pending_growth, rng))
         return false;
 
-    spawnFruit(collidedFruitData->pointList, eaten_idx, snakeInfo, play_width, play_height);
+    spawnFruit(collidedFruitData->pointList, eaten_idx, snakeInfo, play_width, play_height, rng);
     return true;
 }
 

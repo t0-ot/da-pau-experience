@@ -57,7 +57,8 @@ static const char* credits[][2] ={
     {"Fruit Catcher All Assets", "@moominnnn213"},
     {"Tawid Kalsada All Assets", "@moominnnn213"},
     {"Snake Apple Texture", "@moominnnn213"},
-    {"Tron All Assets", "@t0-ot"}
+    {"Tron All Assets", "@t0-ot"},
+    {"libs (rnd.h)", "mattiasgustavsson"}
 };
 
 #define TOTAL_CREDITS_ROWS (sizeof(credits) / sizeof(credits[0]))

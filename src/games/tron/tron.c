@@ -371,7 +371,7 @@ static ModuleActionResult tron_update(
             animation_player_reset(&runtime->life_indicators[i]);
 
         if (!runtime->life_indicators[i].is_playing && runtime->life_indicator_random_timer <= 0.0f) {
-            if (rand() % 100 < 99)
+            if (rnd_pcg_nextf(&engine->rng) < 0.50f)
                 animation_player_play(&runtime->life_indicators[i]);
 
             runtime->life_indicator_random_timer = 2.0f;
@@ -430,6 +430,7 @@ static ModuleActionResult tron_update(
             runtime->enemy_distracted,
             TRON_WIDTH,
             TRON_HEIGHT,
+            &engine->rng,
             &runtime->enemy_just_died,
             runtime->view_enemies.isExploding
         );

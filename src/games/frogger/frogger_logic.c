@@ -1,6 +1,7 @@
 
-#include <stdlib.h>
 #include <math.h>
+#include <stddef.h>
+#include "engine/core/engine_context.h"
 #include "engine/input/movement.h"
 #include "games/frogger/frogger_logic.h"
 #include "games/frogger/frogger_internal.h"
@@ -21,7 +22,7 @@ const StreetRow *frogger_get_row(const frogger_runtime *runtime, int world_row) 
     return &runtime->rows[idx];
 }
 
-static void generate_row(frogger_runtime *runtime, int world_row) {
+static void generate_row(frogger_runtime *runtime, rnd_pcg_t *rng, int world_row) {
     StreetRow *row = get_mutable_row(runtime, world_row);
     row->world_row = world_row;
     row->object_count = 0;
@@ -51,9 +52,9 @@ static void generate_row(frogger_runtime *runtime, int world_row) {
                            prev3->type != LANE_SIDEWALK &&
                            prev4->type != LANE_SIDEWALK);
 
-    int roll = rand() % 100;
+    float roll = rnd_pcg_nextf(rng);
 
-    if (force_sidewalk || roll < 26) {
+    if (force_sidewalk || roll < 0.26) {
         row->type = LANE_SIDEWALK;
 
         int posts = 0;
@@ -61,40 +62,40 @@ static void generate_row(frogger_runtime *runtime, int world_row) {
             if (world_row == 3 && c == FROGGER_COLS / 2)
                 continue;
 
-            if (posts < 5 && (rand() % 100) < 22) {
+            if (posts < 5 && rnd_pcg_nextf(rng) < 0.22f) {
                 street_row_set_blocked(row, c);
                 posts++;
             }
         }
-    } else if (roll < 82) {
+    } else if (roll < 0.82) {
         row->type = LANE_KALSADA;
 
-        int dir = (rand() % 2 == 0) ? 1 : -1;
+        int dir = (rnd_pcg_range(rng, 0, 1) == 0) ? 1 : -1;
         if (prev1->type == LANE_KALSADA && (prev1->speed * (float)dir) > 0.0f) {
             dir = -dir;
         }
 
-        int vehicle_roll = rand() % 100;
+        float vehicle_roll = rnd_pcg_nextf(rng);
         ObjectKind kind;
         float width;
         float base_speed;
         int count;
 
-        if (vehicle_roll < 25) {
+        if (vehicle_roll < 0.25f) {
             kind = OBJ_MOTOR;
             width = 1.0f;
             base_speed = 4.6f;
             count = 3;
-        } else if (vehicle_roll < 52) {
+        } else if (vehicle_roll < 0.52f) {
             kind = OBJ_TRICYCLE;
             width = 1.4f;
             base_speed = 2.6f;
             count = 3;
-        } else if (vehicle_roll < 85) {
+        } else if (vehicle_roll < 0.85f) {
             kind = OBJ_JEEPNEY;
             width = 2.2f;
             base_speed = 3.2f;
-            count = 2 + (rand() % 2);
+            count = 2 + rnd_pcg_range(rng, 0, 1);
         } else {
             kind = OBJ_BUS;
             width = 3.2f;
@@ -106,28 +107,28 @@ static void generate_row(frogger_runtime *runtime, int world_row) {
         row->object_count = count;
 
         float spacing = (float)FROGGER_COLS / (float)count;
-        float start_offset = (float)(rand() % 5);
+        float start_offset = (float)(rnd_pcg_range(rng, 0, 4));
 
         for (int i = 0; i < count; i++) {
             row->objects[i] = (LaneObject){
                 .x = fmodf(start_offset + (float)i * spacing, (float)FROGGER_COLS),
                 .width = width,
                 .kind = kind,
-                .color_idx = rand() % 5
+                .color_idx = rnd_pcg_range(rng, 0, 4)
             };
         }
     } else {
         row->type = LANE_BAHA;
 
-         int dir = (rand() % 2 == 0) ? 1 : -1;
+         int dir = (rnd_pcg_range(rng, 0, 1) == 0) ? 1 : -1;
         if (prev1->type == LANE_BAHA && (prev1->speed * (float)dir) > 0.0f) {
             dir = -dir;
         }
-        row->speed = (float)dir * (2.0f + (float)(rand() % 10) * 0.12f) * difficulty;
+        row->speed = (float)dir * (2.0f + (float)(rnd_pcg_range(rng, 0, 9)) * 0.12f) * difficulty;
         row->object_count = 3;
 
         float spacing = (float)FROGGER_COLS / 3.0f;
-        float start_offset = (float)(rand() % 4);
+        float start_offset = (float)(rnd_pcg_range(rng, 0, 3));
 
         for (int i = 0; i < 3; i++) {
             row->objects[i] = (LaneObject){
@@ -140,15 +141,15 @@ static void generate_row(frogger_runtime *runtime, int world_row) {
     }
 }
 
-static void spawn_guaranteed_buff(frogger_runtime *runtime) {
-    int base_row = runtime->player.posY + 3 + (rand() % 4);
+static void spawn_guaranteed_buff(frogger_runtime *runtime, rnd_pcg_t *rng) {
+    int base_row = runtime->player.posY + 3 + rnd_pcg_range(rng, 0, 3);
     if (base_row <= (int)runtime->camera_row + 2) {
         base_row = (int)runtime->camera_row + 3;
     }
 
     while (runtime->highest_generated_row < base_row + 6) {
         runtime->highest_generated_row++;
-        generate_row(runtime, runtime->highest_generated_row);
+        generate_row(runtime, rng, runtime->highest_generated_row);
     }
 
     int target_row = base_row;
@@ -162,7 +163,7 @@ static void spawn_guaranteed_buff(frogger_runtime *runtime) {
 
     const StreetRow *row = frogger_get_row(runtime, target_row);
 
-    int col = 2 + (rand() % (FROGGER_COLS - 4));
+    int col = 2 + (rnd_pcg_range(rng, 0, (FROGGER_COLS - 4) ));
     for (int tries = 0; tries < FROGGER_COLS; tries++) {
         int test_col = (col + tries) % FROGGER_COLS;
         if (row->type != LANE_SIDEWALK || !street_row_is_blocked(row, test_col)) {
@@ -171,7 +172,7 @@ static void spawn_guaranteed_buff(frogger_runtime *runtime) {
         }
     }
 
-    runtime->active_pickup_type = (rand() % 2 == 0) ? PICKUP_KWEKKWEK : PICKUP_FISHBALL;
+    runtime->active_pickup_type = (rnd_pcg_range(rng, 0, 1) == 0) ? PICKUP_KWEKKWEK : PICKUP_FISHBALL;
     runtime->active_pickup_row = (int16_t)target_row;
     runtime->active_pickup_col = (int16_t)col;
 }
@@ -189,7 +190,7 @@ static void trigger_game_over(frogger_runtime *runtime, DeathReason reason) {
     save_if_high_score(runtime);
 }
 
-void frogger_init_state(frogger_runtime *runtime) {
+void frogger_init_state(frogger_runtime *runtime, rnd_pcg_t *rng) {
     runtime->player = (Point){ FROGGER_COLS / 2, 1 };
     runtime->player_float_x = (float)runtime->player.posX;
     runtime->buffered_amt = 0;
@@ -223,7 +224,7 @@ void frogger_init_state(frogger_runtime *runtime) {
 
     runtime->highest_generated_row = -1;
     for (int r = 0; r < FROGGER_BUFFER_ROWS; r++) {
-        generate_row(runtime, r);
+        generate_row(runtime, rng, r);
         runtime->highest_generated_row = r;
     }
 }
@@ -231,11 +232,12 @@ void frogger_init_state(frogger_runtime *runtime) {
 void frogger_update_logic(
     frogger_runtime *runtime,
     const GameInput *input,
-    float delta_time
+    float delta_time,
+    rnd_pcg_t *rng
 ) {
     if (runtime->game_over) {
         if (input->confirm) {
-            frogger_init_state(runtime);
+            frogger_init_state(runtime, rng);
         }
         return;
     }
@@ -270,12 +272,12 @@ void frogger_update_logic(
         if (runtime->buff_cooldown_timer <= 0.0f) {
             runtime->buff_window_active = true;
             runtime->buff_window_timer = 0.0f;
-            runtime->buff_spawn_trigger = (float)(rand() % 200) / 10.0f;
+            runtime->buff_spawn_trigger = (float)(rnd_pcg_range(rng, 0, 199)) / 10.0f;
         }
     } else {
         runtime->buff_window_timer += delta_time;
         if (runtime->buff_window_timer >= runtime->buff_spawn_trigger) {
-            spawn_guaranteed_buff(runtime);
+            spawn_guaranteed_buff(runtime, rng);
             runtime->buff_window_active = false;
             runtime->buff_cooldown_timer = 20.0f;
         }
@@ -301,7 +303,7 @@ void frogger_update_logic(
                 while (runtime->highest_generated_row <
                        target_row + FROGGER_VISIBLE_ROWS) {
                         runtime->highest_generated_row++;
-                    generate_row(runtime, runtime->highest_generated_row);
+                    generate_row(runtime, rng, runtime->highest_generated_row);
                 }
 
                 const StreetRow *dest = frogger_get_row(runtime, target_row);
@@ -350,7 +352,7 @@ void frogger_update_logic(
     int top_needed = (int)runtime->camera_row + FROGGER_VISIBLE_ROWS + 4;
     while (runtime->highest_generated_row < top_needed) {
         runtime->highest_generated_row++;
-        generate_row(runtime, runtime->highest_generated_row);
+        generate_row(runtime, rng, runtime->highest_generated_row);
     }
 
     if (runtime->kwekkwek_timer <= 0.0f &&

@@ -237,6 +237,7 @@ void enemy_lightcycle_ai(
     int distraction_modifier,
     int play_width,
     int play_height,
+    rnd_pcg_t *rng,
     bool *enemy_just_died,
     bool is_exploding[]
 ) {
@@ -424,8 +425,7 @@ void enemy_lightcycle_ai(
         Point player_head =
             player->segments.points[player->head];
 
-        bool is_distracted =
-            (rand() % 100) < distraction_modifier;
+        bool is_distracted = rnd_pcg_range(rng, 0, 99) < distraction_modifier;
 
         bool found_safe_move = false;
 
@@ -469,7 +469,7 @@ void enemy_lightcycle_ai(
 
             // Equal scores: distracted enemies choose randomly.
             if (is_distracted) {
-                if (rand() % 2 == 0) {
+                if (rnd_pcg_range(rng, 0, 1) == 0) {
                     best_move = possible_moves[j];
                 }
 

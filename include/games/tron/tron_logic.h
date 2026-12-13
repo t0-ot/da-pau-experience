@@ -7,6 +7,7 @@
 #define TRON_LOGIC_H
 
 #include <stdbool.h>
+#include "rnd.h"
 #include "engine/entity.h"
 
 typedef struct tron_runtime tron_runtime;
@@ -30,6 +31,7 @@ void enemy_lightcycle_ai(
     int distraction_modifier,
     int play_width,
     int play_height,
+    rnd_pcg_t *rng,
     bool *enemy_just_died,
     bool is_exploding[]
 );

@@ -3,9 +3,10 @@
  * @brief Main module entry points, ResourceGroup lifecycle, and GameModule vtable for Fruit Catcher.
  */
 #include "raylib.h"
+#include "rnd.h"
 #include <stdio.h>
-#include <math.h>
 #include <stdlib.h>
+#include <math.h>
 #include "engine/resources/resource_group_manager.h"
 #include "engine/assets/asset_manager.h"
 #include "games/fruit_catcher/fruit_catcher.h"
@@ -63,7 +64,7 @@ static int clamp_int(int val, int min_val, int max_val) {
     return val;
 }
 
-static bool spawn_catcher_fruit(Point_list *fruits, int fruitNumber, int play_width, int startY) {
+static bool spawn_catcher_fruit(Point_list *fruits, int fruitNumber, int play_width, int startY, rnd_pcg_t *rng) {
     if (!fruits || !fruits->points || fruits->amt == 0) {
         return false;
     }
@@ -77,7 +78,7 @@ static bool spawn_catcher_fruit(Point_list *fruits, int fruitNumber, int play_wi
         max_x = min_x;
     }
 
-    int new_x = (rand() % (max_x - min_x + 1)) + min_x;
+    int new_x = rnd_pcg_range(rng, min_x, max_x);
     int max_dx = 550;
 
     for (int i = 0; i < fruits->amt; i++) {
@@ -134,7 +135,7 @@ static ModuleInitResult catcher_init(void *state, EngineContext *engine) {
     runtime->catcher.posY = 650;
 
     runtime->bad_apple_active = false;
-    runtime->bad_apple_timer = (float)(4 + rand() % 6);
+    runtime->bad_apple_timer = (float)rnd_pcg_range(&engine->rng, 4, 9);
     runtime->bad_apple_run_timer = 0.0f;
     runtime->bad_apple_interval = FRUIT_SPEED;
     runtime->bad_apple.posY = -200;
@@ -160,7 +161,7 @@ static ModuleActionResult catcher_upd(void *state, const GameInput *input, float
 
     for (int i = 0; i < runtime->fruits.amt; i++) {
         if (runtime->fruits.points[i].posX == 0 && runtime->fruits.points[i].posY == 0)
-            spawn_catcher_fruit(&runtime->fruits, i, GetScreenWidth(), 0);
+            spawn_catcher_fruit(&runtime->fruits, i, GetScreenWidth(), 0, &engine->rng);
     }
 
     if (runtime->player_move_timer >= runtime->player_move_interval) {
@@ -181,7 +182,7 @@ static ModuleActionResult catcher_upd(void *state, const GameInput *input, float
 
     for (int i = 0; i < runtime->fruits.amt; i++) {
         if (CheckCollisionRecs(catcher, (Rectangle){(float)runtime->fruits.points[i].posX, (float)runtime->fruits.points[i].posY, 100, 100})) {
-            spawn_catcher_fruit(&runtime->fruits, i, GetScreenWidth(), 0);
+            spawn_catcher_fruit(&runtime->fruits, i, GetScreenWidth(), 0, &engine->rng);
             runtime->score++;
             save_if_high_score(runtime);
 
@@ -193,11 +194,11 @@ static ModuleActionResult catcher_upd(void *state, const GameInput *input, float
                 }
 
                 int delayedY = -360 * (runtime->fruits.amt - 1);
-                spawn_catcher_fruit(&runtime->fruits, runtime->fruits.amt - 1, GetScreenWidth(), delayedY);
+                spawn_catcher_fruit(&runtime->fruits, runtime->fruits.amt - 1, GetScreenWidth(), delayedY, &engine->rng);
             }
         } else if (GetScreenHeight() < runtime->fruits.points[i].posY + 100) {
             runtime->life -= 1;
-            spawn_catcher_fruit(&runtime->fruits, i, GetScreenWidth(), 0);
+            spawn_catcher_fruit(&runtime->fruits, i, GetScreenWidth(), 0, &engine->rng);
 
             if (runtime->life <= 0) {
                 runtime->catcher.posX = GetScreenWidth() / 2 - 100;
@@ -205,7 +206,7 @@ static ModuleActionResult catcher_upd(void *state, const GameInput *input, float
                 runtime->score = 0;
                 runtime->life = 5;
                 runtime->fruits.amt = 1;
-                spawn_catcher_fruit(&runtime->fruits, 0, GetScreenWidth(), 0);
+                spawn_catcher_fruit(&runtime->fruits, 0, GetScreenWidth(), 0, &engine->rng);
             }
         }
     }
@@ -214,11 +215,11 @@ static ModuleActionResult catcher_upd(void *state, const GameInput *input, float
         runtime->bad_apple_timer -= delta_time;
         if (runtime->bad_apple_timer <= 0.0f) {
             int width = GetScreenWidth();
-            runtime->bad_apple.posX = (rand() % (width - 100)) + 1;
+            runtime->bad_apple.posX = rnd_pcg_range(&engine->rng, 1, width - 100);
             runtime->bad_apple.posY = -100;
             runtime->bad_apple_active = true;
             runtime->bad_apple_run_timer = 0.0f;
-            runtime->bad_apple_timer = (float)(4 + rand() % 6);
+            runtime->bad_apple_timer = (float)rnd_pcg_range(&engine->rng, 4, 9);
 
         }
     } else {
@@ -234,14 +235,14 @@ static ModuleActionResult catcher_upd(void *state, const GameInput *input, float
             runtime->life -= 1;
             runtime->bad_apple_active = false;
             runtime->bad_apple.posY = -100;
-            runtime->bad_apple_timer = (float)(4 + rand() % 6);
+            runtime->bad_apple_timer = (float)rnd_pcg_range(&engine->rng, 4, 9);
             if (runtime->life <= 0) {
                 runtime->catcher.posX = GetScreenWidth() / 2 - 100;
                 runtime->catcher.posY = 650;
                 runtime->score = 0;
                 runtime->life = 5;
                 runtime->fruits.amt = 1;
-                spawn_catcher_fruit(&runtime->fruits, 0, GetScreenWidth(), 0);
+                spawn_catcher_fruit(&runtime->fruits, 0, GetScreenWidth(), 0, &engine->rng);
             }
         }
 

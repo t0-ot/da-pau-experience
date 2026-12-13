@@ -3,6 +3,9 @@
  * @brief Application entry point and engine initialization.
  */
 
+#define  RND_IMPLEMENTATION
+#include "rnd.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -19,6 +22,13 @@
 #include "engine/ui/ui_manager_internal.h"
 #include "app/game_registry.h"
 
+static uint32_t mix_seed(uint32_t x) {
+    x += 0x9e3779b9u;
+    x = (x ^ (x >> 16)) * 0x85ebca6bu;
+    x = (x ^ (x >> 13)) * 0xc2b2ae35u;
+    return x ^ (x >> 16);
+}
+
 /**
  * @brief Application entry point.
  *
@@ -30,7 +40,9 @@
  * otherwise EXIT_FAILURE if initialization fails.
  */
 int main(void) {
+    RND_U32 seed = (RND_U32)time(NULL);
     srand((unsigned int)time(NULL));
+    bool first_game_start = true;
     bool application_failed = false;
 
     /* Initialize the graphics window. */
@@ -90,6 +102,8 @@ int main(void) {
         .ui = ui
     };
 
+    rnd_pcg_seed(&engine.rng, seed);
+
     /* Initialize centralized input handling. */
     input_init();
 
@@ -118,6 +132,13 @@ int main(void) {
 
         switch (action) {
             case MODULE_ACTION_FINISHED:
+                //reseed before first game begins
+                if (first_game_start) {
+                    seed = mix_seed(mix_seed((RND_U32)time(NULL)) ^ (RND_U32)session.frame_count);
+
+                    rnd_pcg_seed(&engine.rng, seed);
+                    first_game_start = false;
+                }
                 next_game = game_registry_get_next(session.current_module, session.current_state);
                 break;
             case MODULE_ACTION_QUIT:

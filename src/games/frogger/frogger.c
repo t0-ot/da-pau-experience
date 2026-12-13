@@ -84,7 +84,7 @@ static ModuleInitResult frogger_init(void *state, EngineContext *ctx) {
     runtime->sprites.fishball = frogger_load_sprite(runtime, ctx, "assets/frogger/fishball.png");
     runtime->sprites.kwekkwek = frogger_load_sprite(runtime, ctx, "assets/frogger/kwekkwek.png");
 
-    frogger_init_state(runtime);
+    frogger_init_state(runtime, &ctx->rng);
     return MODULE_INIT_SUCCESS;
 }
 
@@ -103,7 +103,7 @@ static ModuleActionResult frogger_update(
     if (input->back)
         return MODULE_ACTION_FINISHED;
 
-    frogger_update_logic(runtime, input, delta_time);
+    frogger_update_logic(runtime, input, delta_time, &ctx->rng);
     return MODULE_ACTION_CONTINUE;
 }
 

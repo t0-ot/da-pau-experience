@@ -236,6 +236,7 @@
 		<Extensions>
 			<code_completion>
 				<search_path add="external/clay" />
+				<search_path add="vendor" />
 			</code_completion>
 			<lib_finder disable_auto="1" />
 		</Extensions>

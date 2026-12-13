@@ -86,7 +86,7 @@ static ModuleInitResult snake_init(void *state, EngineContext *engine) {
 
     runtime->normalFruitSet.spec = &BASE_FRUIT_SPEC;
 
-    spawnFruit(runtime->normalFruitSet.pointList, 0, &runtime->snake, runtime->play_width, runtime->play_height);
+    spawnFruit(runtime->normalFruitSet.pointList, 0, &runtime->snake, runtime->play_width, runtime->play_height, &engine->rng);
 
     runtime->has_won = false;
     runtime->game_over = false;
@@ -107,7 +107,7 @@ static ModuleActionResult snake_update(void *state, const GameInput *input, floa
 
     if (runtime->has_won) {
         if (input->confirm) {
-            handleDeath(runtime);
+            handleDeath(runtime, &engine->rng);
             runtime->has_won = false;
             runtime->move_timer = 0.0f;
         }
@@ -115,7 +115,7 @@ static ModuleActionResult snake_update(void *state, const GameInput *input, floa
     }
     if (runtime->game_over) {
         if (input->confirm) {
-            handleDeath(runtime);
+            handleDeath(runtime, &engine->rng);
             runtime->game_over = false;
             runtime->move_timer = 0.0f;
         }
@@ -136,7 +136,7 @@ static ModuleActionResult snake_update(void *state, const GameInput *input, floa
     if (!runtime->fruit_player.is_playing &&
         runtime->fruit_random_timer <= 0.0f) {
 
-        if (rand() % 100 < 20) {
+        if (rnd_pcg_nextf(&engine->rng) < 0.20f) {
             animation_player_play(&runtime->fruit_player);
         }
 
@@ -167,7 +167,7 @@ static ModuleActionResult snake_update(void *state, const GameInput *input, floa
             int fruit_collision = collisionCheckOne(&runtime->normalFruitSet.pointList, &runtime->snake.segments, 0, runtime->snake.head);
 
             if (fruit_collision > 0) {
-                if (!handleFruitCollision(&runtime->normalFruitSet, &runtime->snake, fruit_collision, runtime->play_width, runtime->play_height, &runtime->pending_growth))
+                if (!handleFruitCollision(&runtime->normalFruitSet, &runtime->snake, fruit_collision, runtime->play_width, runtime->play_height, &runtime->pending_growth, &engine->rng))
                     return MODULE_ACTION_ERROR_ALLOCATION;
 
                 audio_manager_play_sound(engine->audio, runtime->resources.fruit_eat);

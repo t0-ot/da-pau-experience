@@ -8,6 +8,7 @@
 #define SNAKE_LOGIC_H
 
 #include <stdbool.h>
+#include "rnd.h"
 #include "engine/entity.h"
 #include "games/snake/snake_internal.h"
 
@@ -37,7 +38,7 @@ int hiScoreCounter(int currentScore, int *highestScore);
  * @param has_started Movement-state flag reset to false.
  * @param pending_growth Pending growth counter reset to zero.
  */
-void handleDeath(snake_runtime *runtime);
+void handleDeath(snake_runtime *runtime, rnd_pcg_t *rng);
 
 /**
  * @brief Generates a fruit position that does not overlap the snake.
@@ -51,7 +52,7 @@ void handleDeath(snake_runtime *runtime);
  * @param spawnWidth Width of the play area.
  * @param spawnHeight Height of the play area.
  */
-void spawnFruit(Point_list fruitView, int fruitNumber, const Segmented_entity *snake, int spawnWidth, int spawnHeight);
+void spawnFruit(Point_list fruitView, int fruitNumber, const Segmented_entity *snake, int spawnWidth, int spawnHeight, rnd_pcg_t *rng);
 
 /**
  * @brief Applies the standard fruit's score to the snake.
@@ -80,6 +81,6 @@ void baseEat(const void *fruit, Segmented_entity *snake, int *pending_growth);
  * @param pending_growth Pending growth counter passed to the fruit behavior.
  * @return true if fruit processing succeeds, otherwise false on allocation failure.
  */
-bool handleFruitCollision(fruitData *collidedFruitData, Segmented_entity *snakeInfo, int collidedFruitNum, int play_width, int play_height, int *pending_growth);
+bool handleFruitCollision(fruitData *collidedFruitData, Segmented_entity *snakeInfo, int collidedFruitNum, int play_width, int play_height, int *pending_growth, rnd_pcg_t *rng);
 
 #endif // SNAKE_LOGIC_H
