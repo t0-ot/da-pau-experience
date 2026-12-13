@@ -170,20 +170,9 @@ static ModuleInitResult tron_init(void *state, EngineContext *engine) {
     runtime->life_indicator_random_timer = 2.0f;
     runtime->player_died = false;
 
-    if (!tron_audio_init(&runtime->audio, engine->audio, runtime->resources.assets)) {
-
-        resource_group_manager_destroy_group(
-            engine->groups,
-            runtime->resources.assets
-        );
-
-        free(runtime->player.segments.points);
-
-        for (int i = 0; i < 3; i++)
-            free(runtime->enemy[i].segments.points);
-
+    if (!tron_audio_init(&runtime->audio, engine->audio, runtime->resources.assets))
         return MODULE_INIT_ERROR_INITIALIZATION;
-    }
+
     return MODULE_INIT_SUCCESS;
 }
 
