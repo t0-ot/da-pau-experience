@@ -54,9 +54,9 @@ static const char* credits[][2] ={
     {"Explosion Anim Pack", "Ansimuz"},
     {"Win and lose Melodies", "Vircon32"},
     {"Apple bite", "Squarebun"},
-    {"Fruit Catcher All Assets", "@moominnnn@213"},
-    {"Tawid Kalsada All Assets", "@moominnnn@213"},
-    {"Snake Apple Texture", "@moominnnn@213"},
+    {"Fruit Catcher All Assets", "@moominnnn213"},
+    {"Tawid Kalsada All Assets", "@moominnnn213"},
+    {"Snake Apple Texture", "@moominnnn213"},
     {"Tron All Assets", "@t0-ot"}
 };
 
