@@ -47,6 +47,21 @@ static const MenuConfig MENU_REGISTRY[] = {
 #define TOTAL_MENU_ITEMS (sizeof(MENU_REGISTRY) / sizeof(MENU_REGISTRY[0]))
 #define TOTAL_MENU_CHOICES (TOTAL_MENU_ITEMS + 1)
 
+static const char* credits[][2] ={
+    {"Asset/Package Name", "Creator/Source"},
+    {"Raylib", "Ramon Santamaria"},
+    {"Clay (clay.h)", "Nic Barker"},
+    {"Explosion Anim Pack", "Ansimuz"},
+    {"Win and lose Melodies", "Vircon32"},
+    {"Apple bite", "Squarebun"},
+    {"Fruit Catcher All Assets", "@moominnnn@213"},
+    {"Tawid Kalsada All Assets", "@moominnnn@213"},
+    {"Snake Apple Texture", "@moominnnn@213"},
+    {"Tron All Assets", "@t0-ot"}
+};
+
+#define TOTAL_CREDITS_ROWS (sizeof(credits) / sizeof(credits[0]))
+
 /**
  * @brief Runtime state owned by the main menu module.
  */
@@ -407,203 +422,178 @@ static void menu_draw(void *state, EngineContext *engine) {
         ui_manager_end_container(engine->ui); //Container ender for Special Thanks Container
         ui_manager_end_container(engine->ui); //Container ender for Left Panel
 
+
+        // Calculate the dimensions once.
+        float table_width =
+            (float)GetScreenWidth() / 1.75f -
+            (float)GetScreenWidth() / 6.0f;
+
+        float column_width = table_width / 2.0f;
+        float font_size = (float)GetScreenHeight() / 40.0f;
+
+        // RIGHT PANEL
         ui_manager_begin_container(engine->ui, "Right Panel",
             (UIContainerStyle) {
                 .direction = UI_LAYOUT_VERTICAL,
                 .align_y = UI_ALIGN_START,
                 .align_x = UI_ALIGN_START,
-                .width = (float)(GetScreenWidth()/1.75) - (float)(GetScreenWidth()/5),
+                .width = (float)GetScreenWidth() / 1.75f -
+                         (float)GetScreenWidth() / 5.0f,
                 .gap = 15
             }
         );
+
         ui_manager_text(engine->ui, "Assets",
-            (UITextStyle){
+            (UITextStyle) {
                 .font_size = 24,
                 .color = gold,
                 .alignment = UI_TEXT_ALIGN_CENTER
             }
         );
+
+        // TABLE: Height is determined by its children.
         ui_manager_begin_container(engine->ui, "Right Table",
             (UIContainerStyle) {
                 .direction = UI_LAYOUT_HORIZONTAL,
                 .align_y = UI_ALIGN_START,
                 .align_x = UI_ALIGN_CENTER,
-                .width = (float)(GetScreenWidth()/1.75) - (float)(GetScreenWidth()/6),
-                .height = (float)(GetScreenHeight()/2),
+                .width = table_width,
                 .has_background = true,
-                .background_color = (Color){30, 30, 30, 255},
-                .padding = (UIPaddingInfo){
-                    .left = 15,
-                    .right = 15,
-                    .top = 0,
-                    .bottom = 15
-                }
+                .background_color = (Color){30, 30, 30, 255}
             }
         );
 
+        // ASSET NAME COLUMN
         ui_manager_begin_container(engine->ui, "AssetNameColumn",
             (UIContainerStyle) {
                 .direction = UI_LAYOUT_VERTICAL,
                 .align_y = UI_ALIGN_START,
                 .align_x = UI_ALIGN_START,
-                .width = (float)((float)(GetScreenWidth()/1.75) - (float)(GetScreenWidth()/6))/2,
-                .height = (float)(GetScreenHeight()/2) / 9,
+                .width = column_width,
+                .gap = 0
+            }
+        );
+
+        // HEADER: Background belongs ONLY to this container.
+        ui_manager_begin_container(engine->ui, "AssetNameHeader",
+            (UIContainerStyle) {
+                .direction = UI_LAYOUT_VERTICAL,
+                .align_x = UI_ALIGN_START,
+                .width = column_width,
                 .has_background = true,
                 .background_color = (Color){50, 50, 50, 255},
-                .gap = 20,
                 .padding = (UIPaddingInfo) {
                     .left = 15,
+                    .right = 15,
                     .top = 15,
-                    .bottom = 15,
-                    .right = 15
+                    .bottom = 15
                 }
             }
         );
+
         ui_manager_text(engine->ui, "Asset/Package Name",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
+            (UITextStyle) {
+                .font_size = font_size,
                 .color = (Color){106, 190, 48, 255},
                 .alignment = UI_TEXT_ALIGN_LEFT
             }
         );
-        ui_manager_text(engine->ui, "Raylib",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_LEFT
-            }
-        );
-        ui_manager_text(engine->ui, "Clay (clay.h)",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_LEFT
-            }
-        );
-        ui_manager_text(engine->ui, "Explosion Anim Pack",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_RIGHT
-            }
-        );
-        ui_manager_text(engine->ui, "Win and lose Melodies",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_LEFT
-            }
-        );
-        ui_manager_text(engine->ui, "Apple bite",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_LEFT
-            }
-        );
-        ui_manager_text(engine->ui, "Fruit Catcher All Assets",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_LEFT
-            }
-        );
-        ui_manager_text(engine->ui, "Tawid Kalsada All Assets",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_LEFT
-            }
-        );
-        ui_manager_text(engine->ui, "Snake Apple Texture",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_LEFT
-            }
-        );
+
         ui_manager_end_container(engine->ui);
+
+        // BODY: Asset names
+        ui_manager_begin_container(engine->ui, "AssetNameBody",
+            (UIContainerStyle) {
+                .direction = UI_LAYOUT_VERTICAL,
+                .align_x = UI_ALIGN_START,
+                .width = column_width,
+                .gap = 20,
+                .padding = (UIPaddingInfo) {
+                    .left = 15,
+                    .right = 15,
+                    .top = 15,
+                    .bottom = 15
+                }
+            }
+        );
+
+        for (size_t i = 1; i < TOTAL_CREDITS_ROWS; i++) {
+            ui_manager_text(engine->ui, credits[i][0],
+                (UITextStyle) {
+                    .font_size = font_size,
+                    .color = OFF_WHITE,
+                    .alignment = UI_TEXT_ALIGN_LEFT
+                }
+            );
+        }
+
+        ui_manager_end_container(engine->ui);
+        ui_manager_end_container(engine->ui);
+
+        // CREATOR / SOURCE COLUMN
         ui_manager_begin_container(engine->ui, "Creator/SourceColumn",
             (UIContainerStyle) {
                 .direction = UI_LAYOUT_VERTICAL,
                 .align_y = UI_ALIGN_START,
                 .align_x = UI_ALIGN_END,
-                .width = (float)((float)(GetScreenWidth()/1.75) - (float)(GetScreenWidth()/6))/2,
-                .height = (float)(GetScreenHeight()/2) / 9,
+                .width = column_width,
+                .gap = 0
+            }
+        );
+
+        ui_manager_begin_container(engine->ui, "CreatorSourceHeader",
+            (UIContainerStyle) {
+                .direction = UI_LAYOUT_VERTICAL,
+                .align_x = UI_ALIGN_END,
+                .width = column_width,
                 .has_background = true,
                 .background_color = (Color){50, 50, 50, 255},
-                .gap = 20,
                 .padding = (UIPaddingInfo) {
                     .left = 15,
+                    .right = 15,
                     .top = 15,
-                    .bottom = 15,
-                    .right = 15
+                    .bottom = 15
                 }
             }
         );
+
         ui_manager_text(engine->ui, "Creator/Source",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
+            (UITextStyle) {
+                .font_size = font_size,
                 .color = (Color){106, 190, 48, 255},
                 .alignment = UI_TEXT_ALIGN_RIGHT
             }
         );
-        ui_manager_text(engine->ui, "Ramon Santamaria",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_RIGHT
+
+        ui_manager_end_container(engine->ui);
+
+        // BODY: Creator / Source
+        ui_manager_begin_container(engine->ui, "CreatorSourceBody",
+            (UIContainerStyle) {
+                .direction = UI_LAYOUT_VERTICAL,
+                .align_x = UI_ALIGN_END,
+                .width = column_width,
+                .gap = 20,
+                .padding = (UIPaddingInfo) {
+                    .left = 15,
+                    .right = 15,
+                    .top = 15,
+                    .bottom = 15
+                }
             }
         );
-        ui_manager_text(engine->ui, "Nic Barker",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_RIGHT
-            }
-        );
-        ui_manager_text(engine->ui, "Ansimuz",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_RIGHT
-            }
-        );
-        ui_manager_text(engine->ui, "Vircon32",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_RIGHT
-            }
-        );
-        ui_manager_text(engine->ui, "Squarebun",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_RIGHT
-            }
-        );
-        ui_manager_text(engine->ui, "@moominnnn213",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_RIGHT
-            }
-        );
-        ui_manager_text(engine->ui, "@moominnnn213",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_RIGHT
-            }
-        );
-        ui_manager_text(engine->ui, "@moominnnn213",
-            (UITextStyle){
-                .font_size = (float)(GetScreenHeight()/2) / 20,
-                .color = OFF_WHITE,
-                .alignment = UI_TEXT_ALIGN_RIGHT
-            }
-        );
+
+        for (size_t i = 1; i < TOTAL_CREDITS_ROWS; i++) {
+            ui_manager_text(engine->ui, credits[i][1],
+                (UITextStyle) {
+                    .font_size = font_size,
+                    .color = OFF_WHITE,
+                    .alignment = UI_TEXT_ALIGN_RIGHT
+                }
+            );
+        }
+
+        ui_manager_end_container(engine->ui);
         ui_manager_end_container(engine->ui);
 
         ui_manager_end_container(engine->ui); //Container ender for Right Table
