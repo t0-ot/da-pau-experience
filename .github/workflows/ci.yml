@@ -475,7 +475,7 @@ jobs:
         run: |
           FLAGS=(
             --target "$GITHUB_SHA"
-            --title "Da Pau Eating Experience $RELEASE_TAG"
+            --title "Da Pau Launching Experience $RELEASE_TAG"
             --generate-notes
           )
 
