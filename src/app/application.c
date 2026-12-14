@@ -105,10 +105,8 @@ app_run_result application_run(Application *app) {
 
         app->frame_count++;
 
-        if (renderer_should_close()) {
+        if (renderer_should_close())
             app->is_running = false;
-            action = MODULE_ACTION_QUIT;
-        }
     }
     app->is_running = false;
     return APP_RUN_SUCCESSFUL;
