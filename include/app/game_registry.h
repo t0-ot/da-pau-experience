@@ -18,7 +18,7 @@ typedef enum menu_choice_type menu_choice_type;
 /**
  * @brief Represents a registered game module.
  */
-typedef struct {
+typedef struct Game_Entry {
     menu_choice_type choice;  /**< Menu selection associated with this game. */
     const GameModule *module; /**< Game module associated with this entry. */
 } Game_Entry;

@@ -96,7 +96,10 @@
 			<Add directory="include" />
 			<Add directory="external/raylib/src" />
 		</Compiler>
+		<Unit filename="include/app/application.h" />
 		<Unit filename="include/app/game_registry.h" />
+		<Unit filename="include/app/pause_menu.h" />
+		<Unit filename="include/app/settings.h" />
 		<Unit filename="include/engine/animation/animation.h" />
 		<Unit filename="include/engine/assets/asset_manager.h" />
 		<Unit filename="include/engine/assets/texture.h" />
@@ -134,7 +137,16 @@
 		<Unit filename="include/games/tron/tron_internal.h" />
 		<Unit filename="include/games/tron/tron_logic.h" />
 		<Unit filename="include/games/tron/tron_render.h" />
+		<Unit filename="src/app/application.c">
+			<Option compilerVar="CC" />
+		</Unit>
 		<Unit filename="src/app/game_registry.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="src/app/pause_menu.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="src/app/settings.c">
 			<Option compilerVar="CC" />
 		</Unit>
 		<Unit filename="src/engine/animation/animation.c">

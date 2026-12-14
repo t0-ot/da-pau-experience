@@ -6,12 +6,11 @@
 #define  RND_IMPLEMENTATION
 #include "rnd.h"
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
 #include <time.h>
 
-#include "engine/session.h"
+#include "app/application.h"
 #include "engine/core/engine_context.h"
 #include "engine/renderer/renderer.h"
 #include "engine/audio/audio_device.h"
@@ -20,14 +19,6 @@
 #include "engine/assets/asset_manager_internal.h"
 #include "engine/audio/audio_manager_internal.h"
 #include "engine/ui/ui_manager_internal.h"
-#include "app/game_registry.h"
-
-static uint32_t mix_seed(uint32_t x) {
-    x += 0x9e3779b9u;
-    x = (x ^ (x >> 16)) * 0x85ebca6bu;
-    x = (x ^ (x >> 13)) * 0xc2b2ae35u;
-    return x ^ (x >> 16);
-}
 
 /**
  * @brief Application entry point.
@@ -41,8 +32,6 @@ static uint32_t mix_seed(uint32_t x) {
  */
 int main(void) {
     RND_U32 seed = (RND_U32)time(NULL);
-    srand((unsigned int)time(NULL));
-    bool first_game_start = true;
     bool application_failed = false;
 
     /* Initialize the graphics window. */
@@ -107,53 +96,14 @@ int main(void) {
     /* Initialize centralized input handling. */
     input_init();
 
-    /* Initialize the game session. */
-    GameSession session;
-
-    session_init(&session, &engine);
-
-    /* Begin with the main menu. */
-    const Game_Entry *next_game = game_registry_fetch_menu();
-
-    while (session.is_running) {
-        if (next_game == NULL)
-            break;
-
-        SessionResult result = session_set_module(&session, next_game->module);
-
-        if (result != SESSION_SUCCESS) {
-            session_print_error(result);
-            application_failed = true;
-            session.is_running = false;
-            break;
-        }
-
-        ModuleActionResult action = session_run(&session);
-
-        switch (action) {
-            case MODULE_ACTION_FINISHED:
-                //reseed before first game begins
-                if (first_game_start) {
-                    seed = mix_seed(mix_seed((RND_U32)time(NULL)) ^ (RND_U32)session.frame_count);
-
-                    rnd_pcg_seed(&engine.rng, seed);
-                    first_game_start = false;
-                }
-                next_game = game_registry_get_next(session.current_module, session.current_state);
-                break;
-            case MODULE_ACTION_QUIT:
-                session.is_running = 0;
-                break;
-            default:
-                session.is_running = 0;
-                application_failed = true;
-                module_print_action_error(action);
-        }
-
-    }
+    /* Initialize the app. */
+    Application app;
+    application_failed = (application_init(&app, &engine) != APP_INIT_SUCCESSFUL) ? true : false;
+    if (!application_failed)
+        application_failed = (application_run(&app) != APP_RUN_SUCCESSFUL) ? true : false;
 
     /* Release session and graphics resources. */
-    session_cleanup(&session);
+    session_cleanup(&app.session);
     audio_manager_destroy(audio);
     ui_manager_destroy(ui);
     asset_manager_destroy(assets);

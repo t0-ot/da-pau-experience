@@ -11,6 +11,8 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stddef.h>
+#include "engine/core/game_input.h"
 
 enum ModuleActionResult : uint8_t;
 typedef enum ModuleActionResult ModuleActionResult;
@@ -45,8 +47,6 @@ typedef struct {
     const GameModule *current_module; /**< Currently active game module. */
     void *current_state;              /**< Runtime state allocated for the active module. */
     EngineContext *engine;            /**< Shared engine services used by the session. */
-    size_t frame_count;
-    bool is_running;                  /**< Whether the session is still running. */
 } GameSession;
 
 /**
@@ -78,7 +78,9 @@ SessionResult session_set_module(
  * @param session Pointer to the active session.
  * @return The action returned by the active module or the session.
  */
-ModuleActionResult session_run(GameSession *session);
+ModuleActionResult session_update(GameSession *session, GameInput *input, float delta_time);
+
+void session_draw(GameSession *session);
 
 /**
  * @brief Releases the active module's resources and session state.

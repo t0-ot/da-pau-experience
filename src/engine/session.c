@@ -49,7 +49,6 @@ void session_init(GameSession *session, EngineContext *engine) {
     session->current_module = NULL;
     session->current_state = NULL;
     session->engine = engine;
-    session->is_running = true;
 }
 
 SessionResult session_set_module(GameSession *session, const GameModule *module) {
@@ -92,73 +91,34 @@ SessionResult session_set_module(GameSession *session, const GameModule *module)
     return SESSION_SUCCESS;
 }
 
-ModuleActionResult session_run(GameSession *session) {
+ModuleActionResult session_update(GameSession *session, GameInput *input, float delta_time) {
     if (session == NULL || session->current_module == NULL ||
         session->current_state == NULL || session->engine == NULL) {
         fprintf(stderr, "[SESSION_ERROR] The session or active module state is NULL\n");
-        if (session != NULL)
-            session->is_running = false;
         return MODULE_ACTION_ERROR;
     }
 
-    while (session->is_running && !renderer_should_close()) {
-        GameInput input = input_poll();
-
-        if (input.quit) {
-            session->is_running = false;
-            return MODULE_ACTION_QUIT;
-        }
-
-        float delta_time = renderer_get_delta_time();
-        if (delta_time > 0.05f) delta_time = 0.05f;
-        /* Update engine audio streaming. */
-        audio_manager_update(session->engine->audio);
-
-        ModuleActionResult action = session->current_module->update(
+        return session->current_module->update(
             session->current_state,
-            &input,
+            input,
             delta_time,
             session->engine
         );
+}
 
-        if (action != MODULE_ACTION_CONTINUE) {
-            if (action == MODULE_ACTION_QUIT)
-                session->is_running = false;
+void session_draw(GameSession *session) {
+    if (session == NULL || session->current_module == NULL || session->current_module->draw == NULL)
+        return;
 
-            return action;
-        }
-
-        renderer_begin_frame();
-
-        /* The module describes its game and UI. */
-        if (session->current_module->draw != NULL) {
-
-            /* Begin the UI layout for this frame. */
-            ui_manager_begin_frame(session->engine->ui, &input, delta_time, session->frame_count);
-
-            session->current_module->draw(
-                session->current_state,
-                session->engine
-            );
-
-            /* Finalize and render the UI. */
-            ui_manager_end_frame(session->engine->ui);
-            ui_manager_draw(session->engine->ui);
-        }
-
-        renderer_end_frame();
-        session->frame_count++;
-    }
-
-    session->is_running = false;
-    return MODULE_ACTION_QUIT;
+    session->current_module->draw(
+        session->current_state,
+        session->engine
+    );
 }
 
 void session_cleanup(GameSession *session) {
     if (session == NULL)
         return;
-
-    session->is_running = false;
 
     if (session->current_module != NULL &&
         session->current_module->cleanup != NULL) {
