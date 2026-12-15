@@ -262,7 +262,7 @@ void audio_backend_unload_sound(SoundResource *resource) {
     free(resource);
 }
 
-// cppcheck-suppress unusedFunction
+// cppcheck-suppress staticFunction
 void audio_backend_pause_sound(const SoundResource *resource) {
     if (resource == NULL)
         return;
@@ -272,7 +272,7 @@ void audio_backend_pause_sound(const SoundResource *resource) {
     PauseSound(resource->sound_data);
 }
 
-// cppcheck-suppress unusedFunction
+// cppcheck-suppress staticFunction
 void audio_backend_resume_sound(const SoundResource *resource) {
     if (resource == NULL)
         return;

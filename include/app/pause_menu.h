@@ -3,6 +3,6 @@
 
 typedef struct UIManager UIManager;
 
-void app_render_pause_menu(UIManager *ui);
+void app_render_pause_menu(const UIManager *ui);
 
 #endif // PAUSE_MENU_H

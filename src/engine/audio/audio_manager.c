@@ -820,7 +820,7 @@ bool audio_manager_play_music(AudioManager *manager, MusicHandle music) {
     return true;
 }
 
-// cppcheck-suppress unusedFunction
+// cppcheck-suppress staticFunction
 bool audio_manager_pause_music(AudioManager *manager) {
     if (manager == NULL)
         return false;
@@ -849,7 +849,7 @@ bool audio_manager_pause_music(AudioManager *manager) {
     return true;
 }
 
-// cppcheck-suppress unusedFunction
+// cppcheck-suppress staticFunction
 bool audio_manager_resume_music(AudioManager *manager) {
     if (manager == NULL)
         return false;

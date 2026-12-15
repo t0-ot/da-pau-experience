@@ -4,7 +4,7 @@
 
 #define MODULE_NAME "-+ Da Pau Launching Experience *-"
 
-void app_render_pause_menu(UIManager *ui) {
+void app_render_pause_menu(const UIManager *ui) {
     ui_manager_begin_overlay_root(ui, "PauseMenuRoot", (UIContainerStyle) {
             .direction = UI_LAYOUT_VERTICAL,
             .align_x = UI_ALIGN_CENTER,
