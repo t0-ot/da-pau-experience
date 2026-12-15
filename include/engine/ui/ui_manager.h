@@ -109,6 +109,13 @@ typedef struct {
 
 void ui_manager_begin_root(
     const UIManager *ui,
+    const char *root_id,
+    UIContainerStyle style
+);
+
+void ui_manager_begin_overlay_root(
+    const UIManager *ui,
+    const char *root_id,
     UIContainerStyle style
 );
 
@@ -146,5 +153,8 @@ void ui_manager_texture_region(
 );
 
 UIButtonStyle ui_manager_default_button_style(void);
+
+/* Applies to buttons declared from this point until changed or the next UI frame. */
+void ui_manager_set_interactions_enabled(UIManager *ui, bool enabled);
 
 #endif // UI_MANAGER_H

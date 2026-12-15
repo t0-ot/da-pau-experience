@@ -30,6 +30,7 @@ typedef struct {
 
     bool confirm; /**< Whether the confirm key was pressed. */
     bool back;    /**< Whether the back key was pressed. */
+    bool pause;
     bool quit;    /**< Whether the quit key was pressed. */
     bool action;  /**< Whether the action key was pressed. */
 

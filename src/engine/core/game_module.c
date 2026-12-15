@@ -33,6 +33,10 @@ static const char *module_action_to_string(const ModuleActionResult result) {
             return "Module failed to allocate memory for its update";
         case MODULE_ACTION_ERROR:
             return "Module had an action update error";
+        case MODULE_ACTION_REQUEST_PAUSE:
+            return "Module requested to pause";
+        case MODULE_ACTION_REQUEST_SETTINGS:
+            return "Module requested the settings page";
         default:
             return "Module had an unknown error";
     }

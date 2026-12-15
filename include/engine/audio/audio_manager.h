@@ -71,6 +71,14 @@ bool audio_manager_stop_stream(
 );
 
 /**
+ * @brief Pauses or resumes all audio currently managed by the application.
+ *
+ * Resources that were playing when paused resume when unpaused. Resources
+ * that were already stopped or paused remain stopped or paused.
+ */
+void audio_manager_set_paused(AudioManager *manager, bool paused);
+
+/**
  * @brief Loads a sound into a resource group or reuses its existing entry.
  * @param manager Audio manager.
  * @param group Owning resource group.

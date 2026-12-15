@@ -87,11 +87,31 @@ void audio_backend_play_stream(const AudioStreamResource *resource) {
     PlayAudioStream(resource->stream);
 }
 
+void audio_backend_pause_stream(const AudioStreamResource *resource) {
+    if (resource == NULL || resource != g_active_stream)
+        return;
+
+    PauseAudioStream(resource->stream);
+}
+
+void audio_backend_resume_stream(const AudioStreamResource *resource) {
+    if (resource == NULL || resource != g_active_stream)
+        return;
+
+    ResumeAudioStream(resource->stream);
+}
+
 void audio_backend_stop_stream(const AudioStreamResource *resource) {
     if (resource == NULL || resource != g_active_stream)
         return;
 
     StopAudioStream(resource->stream);
+}
+
+bool audio_backend_stream_is_playing(const AudioStreamResource *resource) {
+    return resource != NULL &&
+        resource == g_active_stream &&
+        IsAudioStreamPlaying(resource->stream);
 }
 
 void audio_backend_unload_stream(AudioStreamResource *resource) {

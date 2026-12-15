@@ -19,6 +19,7 @@ typedef enum {
 typedef struct {
     uint32_t generation;
     bool active;
+    bool paused_by_manager;
 
     AudioStreamResource *resource;
 
@@ -45,6 +46,8 @@ typedef struct {
     char *path; /**< Duplicated path used for per-group reuse. */
     SoundResource *resource; /**< Backend sound resource, if loading succeeded. */
 
+    bool paused_by_manager; /**< Whether application pause suspended this sound. */
+
     ResourceGroupHandle owner; /**< Group responsible for this resource's lifetime. */
     AudioError load_error; /**< Error from the most recent load attempt. */
 } SoundSlot;
@@ -68,6 +71,8 @@ struct AudioManager {
 
     MusicHandle active_music; /**< Handle of the currently selected music. */
     MusicPlaybackState music_state; /**< Current music playback state. */
+    bool is_paused; /**< Whether application-level audio pause is active. */
+    bool resume_music_after_pause; /**< Whether app pause suspended the active music. */
 };
 
 /* -------------------------------------------------- */
@@ -279,6 +284,7 @@ static void unload_sound_slot(SoundSlot *slot) {
     slot->resource = NULL;
     slot->path = NULL;
     slot->active = false;
+    slot->paused_by_manager = false;
 
     slot->generation = next_generation(slot->generation);
 }
@@ -291,6 +297,7 @@ static void unload_stream_slot(AudioStreamSlot *slot) {
 
     slot->resource = NULL;
     slot->active = false;
+    slot->paused_by_manager = false;
 
     slot->generation = next_generation(slot->generation);
 }
@@ -490,12 +497,18 @@ bool audio_manager_play_stream(AudioManager *manager, AudioStreamHandle stream) 
     if (!stream_is_valid(manager, stream))
         return false;
 
-    const AudioStreamSlot *slot = &manager->streams[stream.index];
+    AudioStreamSlot *slot = &manager->streams[stream.index];
 
     if (slot->resource == NULL)
         return false;
 
     audio_backend_play_stream(slot->resource);
+    slot->paused_by_manager = false;
+    if (manager->is_paused) {
+        audio_backend_pause_stream(slot->resource);
+        slot->paused_by_manager = true;
+    }
+
     return true;
 }
 
@@ -504,12 +517,13 @@ bool audio_manager_stop_stream(AudioManager *manager, AudioStreamHandle stream){
     if (!stream_is_valid(manager, stream))
         return false;
 
-    const AudioStreamSlot *slot = &manager->streams[stream.index];
+    AudioStreamSlot *slot = &manager->streams[stream.index];
 
     if (slot->resource == NULL)
         return false;
 
     audio_backend_stop_stream(slot->resource);
+    slot->paused_by_manager = false;
     return true;
 }
 /* -------------------------------------------------- */
@@ -625,12 +639,17 @@ bool audio_manager_play_sound(AudioManager *manager, SoundHandle sound) {
     if (!sound_is_valid(manager, sound))
         return false;
 
-    const SoundSlot *slot = &manager->sounds[sound.index];
+    SoundSlot *slot = &manager->sounds[sound.index];
 
     if (slot->resource == NULL)
         return false;
 
     audio_backend_play_sound(slot->resource);
+    slot->paused_by_manager = false;
+    if (manager->is_paused) {
+        audio_backend_pause_sound(slot->resource);
+        slot->paused_by_manager = true;
+    }
 
     return true;
 }
@@ -776,8 +795,10 @@ bool audio_manager_play_music(AudioManager *manager, MusicHandle music) {
             return true;
 
         if (manager->music_state == MUSIC_STATE_PAUSED) {
-            audio_backend_resume_music(slot->resource);
-            manager->music_state = MUSIC_STATE_PLAYING;
+            if (!manager->is_paused) {
+                audio_backend_resume_music(slot->resource);
+                manager->music_state = MUSIC_STATE_PLAYING;
+            }
             return true;
         }
     }
@@ -789,6 +810,12 @@ bool audio_manager_play_music(AudioManager *manager, MusicHandle music) {
 
     manager->active_music = music;
     manager->music_state = MUSIC_STATE_PLAYING;
+    manager->resume_music_after_pause = false;
+    if (manager->is_paused) {
+        audio_backend_pause_music(slot->resource);
+        manager->music_state = MUSIC_STATE_PAUSED;
+        manager->resume_music_after_pause = true;
+    }
 
     return true;
 }
@@ -867,6 +894,73 @@ bool audio_manager_stop_music(AudioManager *manager) {
 
     manager->active_music = MUSIC_HANDLE_INVALID;
     manager->music_state = MUSIC_STATE_STOPPED;
+    manager->resume_music_after_pause = false;
 
     return true;
+}
+
+void audio_manager_set_paused(AudioManager *manager, bool paused) {
+    if (manager == NULL || manager->is_paused == paused)
+        return;
+
+    if (paused) {
+        manager->is_paused = true;
+        manager->resume_music_after_pause =
+            manager->music_state == MUSIC_STATE_PLAYING;
+
+        if (manager->resume_music_after_pause &&
+            !audio_manager_pause_music(manager)) {
+            manager->resume_music_after_pause = false;
+        }
+
+        for (size_t i = 0; i < manager->sound_count; i++) {
+            SoundSlot *slot = &manager->sounds[i];
+            if (!slot->active || slot->resource == NULL)
+                continue;
+
+            if (audio_backend_sound_is_playing(slot->resource)) {
+                audio_backend_pause_sound(slot->resource);
+                slot->paused_by_manager = true;
+            }
+        }
+
+        for (size_t i = 0; i < manager->stream_count; i++) {
+            AudioStreamSlot *slot = &manager->streams[i];
+            if (!slot->active || slot->resource == NULL)
+                continue;
+
+            if (audio_backend_stream_is_playing(slot->resource)) {
+                audio_backend_pause_stream(slot->resource);
+                slot->paused_by_manager = true;
+            }
+        }
+
+        return;
+    }
+
+    manager->is_paused = false;
+
+    for (size_t i = 0; i < manager->sound_count; i++) {
+        SoundSlot *slot = &manager->sounds[i];
+        if (!slot->active || !slot->paused_by_manager)
+            continue;
+
+        if (slot->resource != NULL)
+            audio_backend_resume_sound(slot->resource);
+        slot->paused_by_manager = false;
+    }
+
+    for (size_t i = 0; i < manager->stream_count; i++) {
+        AudioStreamSlot *slot = &manager->streams[i];
+        if (!slot->active || !slot->paused_by_manager)
+            continue;
+
+        if (slot->resource != NULL)
+            audio_backend_resume_stream(slot->resource);
+        slot->paused_by_manager = false;
+    }
+
+    if (manager->resume_music_after_pause)
+        audio_manager_resume_music(manager);
+    manager->resume_music_after_pause = false;
 }

@@ -57,6 +57,8 @@ struct UIManager {
     size_t button_state_capacity;
     size_t frame_number;
 
+    bool interactions_enabled;
+
     // Generated render commands
     Clay_RenderCommandArray render_commands;
 };
@@ -261,6 +263,8 @@ UIManager *ui_manager_create(AssetManager *assets) {
 
     Clay_SetMeasureTextFunction(ui_measure_text, ui);
 
+    ui->interactions_enabled = true;
+
     return ui;
 }
 
@@ -294,6 +298,7 @@ void ui_manager_begin_frame(UIManager *ui, const GameInput *input, float delta_t
     ui->input = *input;
 
     ui->frame_number = frame_count;
+    ui->interactions_enabled = true;
 
     Clay_SetLayoutDimensions((Clay_Dimensions){
         .width = (float)GetScreenWidth(),
@@ -320,18 +325,26 @@ void ui_manager_begin_frame(UIManager *ui, const GameInput *input, float delta_t
     Clay_BeginLayout();
 }
 
-void ui_manager_begin_root(
+static void ui_manager_begin_layout_root(
     const UIManager *ui,
-    UIContainerStyle style
+    const char *root_id,
+    UIContainerStyle style,
+    bool overlay
 ) {
-    if (!ui) {
+    if (!ui || !root_id) {
         return;
     }
 
+    Clay_String clay_id = {
+        .isStaticallyAllocated = true,
+        .length = (int32_t)strlen(root_id),
+        .chars = root_id
+    };
+
     Clay__OpenElement();
 
-    Clay__ConfigureOpenElement((Clay_ElementDeclaration){
-        .id = CLAY_ID("UIRoot"),
+    Clay_ElementDeclaration declaration = {
+        .id = Clay_GetElementId(clay_id),
         .layout = {
             .sizing = {
                 .width = CLAY_SIZING_GROW(0),
@@ -352,12 +365,51 @@ void ui_manager_begin_root(
             }
 
         },
+        .backgroundColor = style.has_background
+            ? (Clay_Color){
+                style.background_color.r,
+                style.background_color.g,
+                style.background_color.b,
+                style.background_color.a
+            }
+            : (Clay_Color){ 0, 0, 0, 0 },
+        .cornerRadius = {
+            .topLeft = style.corner_radius,
+            .topRight = style.corner_radius,
+            .bottomLeft = style.corner_radius,
+            .bottomRight = style.corner_radius
+        },
         .clip = {
             .horizontal = style.clip_horizontal,
             .vertical = style.clip_vertical,
             .childOffset = style.has_scroll ? Clay_GetScrollOffset() : (Clay_Vector2){0, 0}
         }
-    });
+    };
+
+    if (overlay) {
+        declaration.floating = (Clay_FloatingElementConfig){
+            .zIndex = 1000,
+            .attachTo = CLAY_ATTACH_TO_ROOT
+        };
+    }
+
+    Clay__ConfigureOpenElement(declaration);
+}
+
+void ui_manager_begin_root(
+    const UIManager *ui,
+    const char *root_id,
+    UIContainerStyle style
+) {
+    ui_manager_begin_layout_root(ui, root_id, style, false);
+}
+
+void ui_manager_begin_overlay_root(
+    const UIManager *ui,
+    const char *root_id,
+    UIContainerStyle style
+) {
+    ui_manager_begin_layout_root(ui, root_id, style, true);
 }
 
 void ui_manager_end_frame(UIManager *ui) {
@@ -827,7 +879,7 @@ UIButtonResult ui_manager_button(UIManager *ui, const char *id, const char *labe
     Clay_ElementId button_id = Clay_GetElementId(clay_id);
 
     // Check whether this specific button is hovered.
-    bool hovered = Clay_PointerOver(button_id);
+    bool hovered = ui->interactions_enabled && Clay_PointerOver(button_id);
 
     UIButtonState *state = ui_get_button_state(ui, button_id.id);
 
@@ -841,8 +893,8 @@ UIButtonResult ui_manager_button(UIManager *ui, const char *id, const char *labe
         state->last_seen_frame = ui->frame_number;
     }
 
-    bool pressed = hovered && ui->input.mouse_left_down;
-    bool activated = hovered && ui->input.mouse_left_pressed;
+    bool pressed = ui->interactions_enabled && hovered && ui->input.mouse_left_down;
+    bool activated = ui->interactions_enabled && hovered && ui->input.mouse_left_pressed;
 
     TextureHandle selected_texture = TEXTURE_HANDLE_INVALID;
 
@@ -946,4 +998,10 @@ UIButtonResult ui_manager_button(UIManager *ui, const char *id, const char *labe
         .hover_started = hover_started,
         .hover_ended = hover_ended
     };
+}
+
+void ui_manager_set_interactions_enabled(UIManager *ui, bool enabled) {
+    if (!ui)
+        return;
+    ui->interactions_enabled = enabled;
 }

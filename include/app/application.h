@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include "engine/session.h"
 
+enum overlay_state : uint8_t;
+typedef enum overlay_state overlay_state;
 typedef struct Game_Entry Game_Entry;
 typedef struct EngineContext EngineContext;
 
@@ -12,6 +14,7 @@ typedef struct Applicaton {
     bool is_running;
     bool first_game;
     size_t frame_count;
+    overlay_state current_overlay;
     const Game_Entry *next_game;
 } Application;
 

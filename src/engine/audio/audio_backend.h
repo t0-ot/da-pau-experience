@@ -21,7 +21,10 @@ typedef enum : uint8_t {
 /* -------------------------------------------------- */
 AudioBackendResult audio_backend_create_stream(AudioStreamData stream_data, AudioStreamResource **out_resource);
 void audio_backend_play_stream(const AudioStreamResource *resource);
+void audio_backend_pause_stream(const AudioStreamResource *resource);
+void audio_backend_resume_stream(const AudioStreamResource *resource);
 void audio_backend_stop_stream(const AudioStreamResource *resource);
+bool audio_backend_stream_is_playing(const AudioStreamResource *resource);
 void audio_backend_unload_stream(AudioStreamResource *resource);
 
 /* -------------------------------------------------- */

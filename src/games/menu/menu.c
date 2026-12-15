@@ -267,7 +267,7 @@ static void menu_draw(void *state, EngineContext *engine) {
     Color OFF_WHITE = { 245, 230, 238, 255 };
 
     //make da root container
-    ui_manager_begin_root(engine->ui, (UIContainerStyle){
+    ui_manager_begin_root(engine->ui, "MainRoot", (UIContainerStyle){
         .direction = UI_LAYOUT_VERTICAL,
         .align_x = UI_ALIGN_CENTER,
         .align_y = UI_ALIGN_CENTER,

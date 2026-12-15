@@ -32,7 +32,9 @@ typedef enum ModuleActionResult : uint8_t {
     MODULE_ACTION_QUIT,     /**< Request termination of the application. */
     MODULE_ACTION_FINISHED, /**< Indicate that the current module has finished. */
     MODULE_ACTION_ERROR_ALLOCATION, /**< An update-time allocation failed. */
-    MODULE_ACTION_ERROR /**< An update-time operation failed. */
+    MODULE_ACTION_ERROR, /**< An update-time operation failed. */
+    MODULE_ACTION_REQUEST_SETTINGS,
+    MODULE_ACTION_REQUEST_PAUSE
 } ModuleActionResult;
 
 /**
