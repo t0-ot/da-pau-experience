@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include "engine/session.h"
+#include "app/pause_menu.h"
 
 enum overlay_state : uint8_t;
 typedef enum overlay_state overlay_state;
@@ -15,6 +16,7 @@ typedef struct Applicaton {
     bool first_game;
     size_t frame_count;
     overlay_state current_overlay;
+    PauseMenuState pause_state;
     const Game_Entry *next_game;
 } Application;
 

@@ -27,6 +27,27 @@ static uint32_t mix_seed(uint32_t x) {
     return x ^ (x >> 16);
 }
 
+static void application_handle_pause_menu_action(
+    Application *app,
+    PauseMenuAction action
+) {
+    switch (action) {
+        case PAUSE_MENU_ACTION_RESUME:
+            app->current_overlay = APP_OVERLAY_NONE;
+            audio_manager_set_paused(app->session.engine->audio, false);
+            break;
+
+        case PAUSE_MENU_ACTION_RETURN_TO_MENU:
+            app->current_overlay = APP_OVERLAY_NONE;
+            audio_manager_set_paused(app->session.engine->audio, false);
+            app->next_game = game_registry_fetch_menu();
+            break;
+
+        case PAUSE_MENU_ACTION_NONE:
+            break;
+    }
+}
+
 app_init_result application_init(Application *app, EngineContext *engine) {
     if (app == NULL || engine == NULL)
         return APP_INIT_INVALID_ARGUMENTS;
@@ -37,6 +58,7 @@ app_init_result application_init(Application *app, EngineContext *engine) {
     app->is_running = true;
     app->first_game = true;
     app->current_overlay = APP_OVERLAY_NONE;
+    app_pause_menu_init(&app->pause_state, engine);
 
     /* Begin with the main menu. */
     app->next_game = game_registry_fetch_menu();
@@ -83,6 +105,10 @@ app_run_result application_run(Application *app) {
         //Update engine audio stream
         audio_manager_update(app->session.engine->audio);
 
+        PauseMenuAction pause_menu_action = PAUSE_MENU_ACTION_NONE;
+        if (app->current_overlay == APP_OVERLAY_PAUSE)
+            pause_menu_action = app_pause_menu_update(&app->pause_state, &input);
+
         if (app->current_overlay == APP_OVERLAY_NONE) {
             ModuleActionResult action = session_update(&app->session, &input, delta_time);
             switch (action) {
@@ -123,8 +149,14 @@ app_run_result application_run(Application *app) {
         if (app->current_overlay != APP_OVERLAY_NONE)
             ui_manager_set_interactions_enabled(app->session.engine->ui, true);
 
-        if (app->current_overlay == APP_OVERLAY_PAUSE)
-            app_render_pause_menu(app->session.engine->ui);
+        if (app->current_overlay == APP_OVERLAY_PAUSE) {
+            PauseMenuAction draw_action = app_render_pause_menu(
+                &app->pause_state,
+                app->session.engine->ui
+            );
+            if (draw_action != PAUSE_MENU_ACTION_NONE)
+                pause_menu_action = draw_action;
+        }
 
         /* Finalize and render the UI. */
         ui_manager_end_frame(app->session.engine->ui);
@@ -133,6 +165,7 @@ app_run_result application_run(Application *app) {
         renderer_end_frame();
 
         app->frame_count++;
+        application_handle_pause_menu_action(app, pause_menu_action);
 
         if (renderer_should_close())
             app->is_running = false;
